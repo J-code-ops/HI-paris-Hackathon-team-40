@@ -20,7 +20,7 @@ résumé des benchmarks : [work/benchmarks.md](work/benchmarks.md) ; candidats :
 ## Installation
 Le venv `hackathon-hi/` existe déjà ; toujours utiliser son interpréteur (ne pas créer d'autre venv).
 Dépendances exactes : [requirements.txt](requirements.txt) (numpy, pandas, pyarrow, scipy, scikit-learn,
-joblib, openpyxl, matplotlib ; torch seulement pour le CNN de caractères).
+joblib, openpyxl, matplotlib ; lightgbm et fairlearn pour le site ; torch seulement pour le CNN de caractères).
 ```bash
 cd /home/tuxae/alice/test
 PY=hackathon-hi/bin/python
@@ -58,7 +58,10 @@ Les CSV bruts doivent se trouver à la racine du projet.
 │   ├── char_cnn.py               # élève CNN de caractères entraîné de zéro (GPU ou CPU)
 │   ├── calibration.py            # Calibrator : (ȳ, τ², κ) depuis les scores, p = m + λ·u, mélange w* = Σ⁻¹κ
 │   ├── submission.py             # écriture alignée sur y_test_zero.csv + validation du format
-│   └── student_pipeline.py       # predict_file : CSV brut → schéma → élève → CSV
+│   ├── student_pipeline.py       # predict_file : CSV brut → schéma → élève → CSV
+│   ├── site_features.py          # site : variables interprétables (didascalies, thèmes, dates, forme du texte)
+│   ├── xai_text.py               # site : substitut textuel, coefficients, contributions exactes, LIME, CheckList
+│   └── xai_fairness.py           # site : équité à la Fairlearn (parité démographique), test d'inversion du genre
 ├── scripts/
 │   ├── 01_convert_parquet.py     # étape 1 : CSV → parquet
 │   ├── 02_teachers_t0_t4.py      # étape 2 : T0, T4, sub01, sub02
@@ -74,7 +77,12 @@ Les CSV bruts doivent se trouver à la racine du projet.
 │   ├── test_calibrate.py         # validation du calage sur cible synthétique
 │   ├── check_submission.py       # vérification du format d'une soumission
 │   ├── build_notebook.py         # génère / exécute le notebook de rendu
-│   └── make_rendu.py             # dossier de rendu pour HFactory (notebook + élèves + code), taille
+│   ├── make_rendu.py             # dossier de rendu pour HFactory (notebook + élèves + code), taille
+│   ├── build_site_data.py        # site : prédictions → site/data/site_data.json (SHAP, LIME, équité, robustesse)
+│   └── build_site.py             # site : insère le JSON dans site/template.html → site/data/index.html
+├── site/
+│   ├── template.html             # site « Parliament Pulse » (une seule page, sans dépendance externe)
+│   └── data/                     # sorties générées (JSON, index.html) : exclues par .gitignore
 ├── archive/excluded_pretrained/  # code EXCLU (XLM-R, Qwen) — historique seulement
 └── work/                         # artefacts générés
     ├── JOURNAL.md, benchmarks.md
@@ -109,6 +117,32 @@ $PY scripts/make_rendu.py                                                # dossi
 Règle : tout calcul de plus de 10 minutes se lance dans tmux avec un log dans `work/logs/`.
 Le holdout et les objets appris (ACP, combinaisons, T2_clean) sont créés au premier lancement puis seulement
 relus ; pour les refaire, supprimer le fichier correspondant dans `work/artifacts/`.
+
+## Site « Parliament Pulse » (piste 3 : émotionnalité robuste et explicable)
+Page unique qui explique le modèle soumis : où se situe chaque chambre, ce que le modèle a appris (explications
+**globales**), pourquoi un discours reçoit sa note (explications **locales**), robustesse et équité.
+
+| partie | méthodes | code |
+|---|---|---|
+| A. global | substitut LightGBM ajusté sur le **train** + TreeSHAP (familles, nuage, dépendances, interactions par chambre), décomposition des évolutions par période, coefficients du substitut textuel (méthode 1 du cours) | `build_site_data.py`, `xai_text.global_coefficients` |
+| B. local | contributions exactes c = w·x (méthode 2), LIME (méthode 3), occlusion, cascade SHAP, word shifts entre périodes | `xai_text.py` |
+| C. robustesse | fidélité des substituts (holdout groupé), stabilité du classement des familles, accord LIME / exact et compréhensivité (ERASER), tests CheckList, tendance sans didascalies ni interjections, indépendance à la longueur | `build_site_data.py`, `xai_text.py` |
+| D. équité | parité démographique (Fairlearn `MetricFrame`, écart et ratio, IC bootstrap) par genre de la personne interpellée, langue et chambre ; test d'inversion du genre | `xai_fairness.py` |
+
+Tout ce qui s'apprend (substituts, vocabulaire TF-IDF) est ajusté **sur le train** ; le test sert seulement à
+l'application. Les exemples affichés sont courts, sans nom propre ni chiffres de vote (règlement, art. 7bis).
+
+Construction (après `scripts/01_convert_parquet.py`) :
+```bash
+$PY scripts/build_site_data.py --pred-test work/submissions/<soumission>.csv \
+    --pred-train work/submissions/<meme_modele>_train_sample.csv --model-name "<nom du modèle>"   # ≈ 10-15 min
+$PY scripts/build_site.py                                                                      # site/data/index.html
+$PY -m http.server 8765 --directory site/data                                                  # http://localhost:8765
+```
+`--pred-train` contient les prédictions du **même** modèle sur un échantillon du train (id du train, format
+y_test_zero, ~200 000 lignes). Quand le modèle change, il suffit de relancer les deux commandes : aucun chiffre
+n'est écrit en dur dans la page. `site/data/` contient des extraits de discours : il n'est jamais versionné.
+Option `?palette=` dans l'URL pour changer de palette de couleurs.
 
 ## Google Colab (entraînement final reproductible)
 1. Copier sur Drive, dans `MyDrive/hickathon7/` : `work/train.parquet`, `work/test.parquet`, `work/external/`,

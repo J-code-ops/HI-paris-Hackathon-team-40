@@ -48,3 +48,6 @@ archive/
 # divers
 .env
 *.log
+
+# site : données dérivées (extraits de discours), jamais dans git
+site/data/
