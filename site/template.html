@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parliament Pulse: an explainable barometer of emotion in parliamentary speech</title>
+<!-- The present code is developed during a contest called « HI!CKATHON » organized at the request of HEC Paris and
+     Institut Polytechnique de Paris, in the context of the Hi ! PARIS Center. License: LGPL-3.0
+     Design ported from design/Main.dc.html (hand-off "parliament-pulse"); runtime in site/dc_runtime.js. -->
+<style>
+body{margin:0;background:#F7F4EC}
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+.pp{--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6;font-variant-numeric:tabular-nums;min-height:100vh;-webkit-font-smoothing:antialiased}
+.th-hemicycle{--bg:#F7F4EC;--card:#FFFFFF;--line:#E6E0D2;--ink:#14213D;--ink2:#5B6475;--red:#B8202F;--act:#B8202F;--gold:#C9A227;--glow:rgba(201,162,39,.18);--sh:rgba(20,33,61,.07);--sh2:rgba(20,33,61,.11);--soft:#FBF8F1;--posT:#12706D;--negT:#A93226;--blur:none;--chipOn:#14213D;--chipOnT:#FFFFFF;--navbg:rgba(247,244,236,.88)}
+.th-night{--bg:#0F1420;--card:rgba(23,30,46,.88);--line:#2A3450;--ink:#E8ECF5;--ink2:#A9B3C9;--red:#FF7A6B;--act:#5B8CFF;--gold:#E3B341;--glow:rgba(227,179,65,.16);--sh:rgba(0,0,0,.35);--sh2:rgba(0,0,0,.5);--soft:#141B2A;--posT:#4FC9C3;--negT:#FF8E80;--blur:blur(12px);--chipOn:#5B8CFF;--chipOnT:#0F1420;--navbg:rgba(15,20,32,.85)}
+.th-print{--bg:#FFFFFF;--card:#FFFFFF;--line:#E5E7EB;--ink:#111827;--ink2:#4B5563;--red:#1F4E79;--act:#1F4E79;--gold:#1F4E79;--glow:rgba(31,78,121,.06);--sh:rgba(17,24,39,0);--sh2:rgba(17,24,39,.05);--soft:#F9FAFB;--posT:#00695C;--negT:#A93226;--blur:none;--chipOn:#1F4E79;--chipOnT:#FFFFFF;--navbg:rgba(255,255,255,.92)}
+.pp a{color:var(--act)}.pp a:hover{color:var(--ink)}
+.pp :focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px}
+.pp h1,.pp h2,.pp h3,.pp h4{font-family:var(--serif);font-weight:600;letter-spacing:-.01em;margin:0;line-height:1.18}
+.pp p{margin:0}
+.wrap{max-width:1200px;margin:0 auto;padding:0 32px;box-sizing:border-box}
+.prose{max-width:72ch}
+.kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--red)}
+.sub{color:var(--ink2);max-width:72ch;margin-top:10px}
+.small{font-size:13px;color:var(--ink2)}
+.serif{font-family:var(--serif)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 1px var(--sh),0 14px 24px -12px var(--sh2);transition:transform .3s ease,box-shadow .3s ease;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-sizing:border-box}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s ease;background:radial-gradient(380px circle at var(--mx,50%) var(--my,50%),var(--glow),transparent 62%);z-index:0}
+.card>*{position:relative;z-index:1}
+.card:hover{transform:translateY(-2px);box-shadow:0 1px 1px var(--sh),0 22px 40px -14px var(--sh2),0 0 0 1px var(--glow)}
+.card:hover::before{opacity:1}
+.pad{padding:24px}
+/* nav */
+.nav{position:sticky;top:0;z-index:40;background:var(--navbg);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;gap:20px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--serif);font-weight:600;font-size:19px;white-space:nowrap}
+.pp .brand{color:var(--ink)}
+.nav-links{display:flex;gap:4px;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
+.nav-links a{text-decoration:none;font-size:14px;padding:6px 10px;border-radius:8px;white-space:nowrap}
+.pp .nav-links a{color:var(--ink2)}
+.pp .nav-links a.on{color:var(--ink);background:var(--soft);box-shadow:inset 0 -2px 0 var(--gold)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--card);flex:0 0 auto}
+.seg button{font:inherit;font-size:13px;font-weight:600;border:0;background:transparent;color:var(--ink2);padding:6px 12px;border-radius:999px;cursor:pointer;min-height:32px}
+.seg button.on{background:var(--chipOn);color:var(--chipOnT)}
+.dn{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--gold);color:#14213D;font-size:11px;font-weight:800}
+.prog{position:absolute;left:0;bottom:-1px;height:2px;width:100%;background:var(--gold);transform-origin:left;transform:scaleX(0)}
+/* hero */
+.hero{padding:56px 0 24px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:48px;align-items:center}
+.display{font-size:clamp(30px,3.7vw,48px)}
+.lede{font-size:18px;color:var(--ink2);margin-top:20px;max-width:60ch}
+.lede b{color:var(--ink)}
+.ctx{display:flex;gap:10px;align-items:flex-start;margin-top:20px;padding:12px 14px;border-left:0;background:var(--soft);border:1px solid var(--line);border-radius:10px;font-size:14px;color:var(--ink2);max-width:60ch}
+.ctx-i{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:var(--gold);margin-top:7px;box-shadow:0 0 0 4px var(--glow)}
+.meta{margin-top:16px;font-size:13px;color:var(--ink2)}
+.hemi{position:relative;width:100%;aspect-ratio:2/1;cursor:crosshair}
+.layer{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.seat{position:absolute;width:1.75%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);animation:seat 3.6s ease-in-out infinite;box-shadow:0 0 0 .5px rgba(20,33,61,.18)}
+.seat.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--gold),0 0 14px var(--gold);z-index:2;animation:none}
+@keyframes seat{0%,100%{opacity:.82;transform:translate(-50%,-50%) scale(.92)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}}
+.arc{fill:none;stroke-width:3;stroke-linecap:round}
+.well{position:absolute;left:50%;bottom:2%;transform:translateX(-50%);text-align:center;width:30%}
+.well b{display:block;font-family:var(--serif);font-size:clamp(22px,2.6vw,34px);color:var(--ink);line-height:1}
+.well span{font-size:11px;color:var(--ink2);letter-spacing:.06em;text-transform:uppercase}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px;color:var(--ink2)}
+.ldot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.ramp{display:inline-block;width:120px;height:8px;border-radius:4px;vertical-align:middle;margin:0 6px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:36px}
+.kpi{padding:20px 22px}
+.kpi-v{font-family:var(--serif);font-size:clamp(28px,3vw,40px);color:var(--red);line-height:1.1;font-weight:600}
+.kpi-l{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-top:6px}
+.kpi-n{font-size:13px;color:var(--ink2);margin-top:2px}
+/* sections */
+.sec{padding:64px 0 8px}
+.rv{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+.rv.in{opacity:1;transform:none}
+.rv .draw{clip-path:inset(0 100% 0 0)}
+.rv.in .draw{clip-path:inset(0 0 0 0);transition:clip-path 1.1s cubic-bezier(.3,.7,.2,1) .15s}
+.rv .grow{transform:scaleX(0);transform-origin:left center}
+.rv .grow.l{transform-origin:right center}
+.rv.in .grow{transform:scaleX(1);transition:transform .4s cubic-bezier(.3,.7,.2,1) .15s}
+.rv .growy{transform:scaleY(0);transform-origin:bottom center}
+.rv.in .growy{transform:scaleY(1);transition:transform .4s cubic-bezier(.3,.7,.2,1) .15s}
+.head{display:flex;gap:16px;align-items:flex-start;margin-bottom:24px}
+.head h2{font-size:clamp(24px,2.6vw,34px);margin-top:4px}
+.badge{flex:0 0 auto;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#14213D;font-weight:800;font-size:14px;margin-top:2px;box-shadow:0 0 0 5px var(--glow)}
+.ic{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.part{margin-top:72px;padding:36px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--soft)}
+.part-in{display:flex;gap:24px;align-items:center}
+.part-l{flex:0 0 auto;display:grid;place-items:center;width:72px;height:72px;border-radius:50%;border:1.5px solid var(--ink);font-family:var(--serif);font-size:36px;font-weight:600}
+.part h2{font-size:clamp(28px,3.2vw,42px)}
+.part-ic{width:28px;height:28px;color:var(--red);flex:0 0 auto}
+.divider{display:flex;justify-content:center;padding:40px 0 0}
+.mini{position:relative;width:96px;height:48px}
+.mini span{position:absolute;width:5px;height:5px;border-radius:50%;transform:translate(-50%,-50%);animation:seat 3s ease-in-out infinite}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:8px;padding:7px 14px;min-height:36px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink2);cursor:pointer;transition:border-color .2s,background .2s,color .2s}
+.chip:hover{border-color:var(--gold)}
+.chip.on{color:var(--ink);border-color:var(--ink);background:var(--soft)}
+.chip.off{opacity:.55;text-decoration:line-through}
+.chip.solid.on{background:var(--chipOn);color:var(--chipOnT);border-color:var(--chipOn)}
+.cdot{width:10px;height:10px;border-radius:50%}
+.toolbar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.ax{font-size:12px;color:var(--ink2)}
+.plot{position:relative;height:330px;margin:16px 8px 40px 56px}
+.gy{position:absolute;left:0;right:0;border-top:1px dashed var(--line);height:0}
+.gy span{position:absolute;right:calc(100% + 8px);top:-9px;font-size:12px;color:var(--ink2);white-space:nowrap}
+.gx{position:absolute;bottom:-28px;transform:translateX(-50%);font-size:12px;color:var(--ink2);white-space:nowrap}
+.gxl{position:absolute;top:0;bottom:0;border-left:1px dashed var(--line);width:0}
+.ln{fill:none;stroke-width:2.25;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.ln.thin{stroke-width:1.25}
+.band{stroke:none;opacity:.14}
+.series{transition:opacity .25s ease,filter .25s ease}
+.series.dim{opacity:.25}
+.series.hl{filter:drop-shadow(0 0 4px currentColor)}
+.hit{position:absolute;top:0;bottom:0;background:transparent;border:0;padding:0;margin:0;cursor:crosshair}
+.hit:focus-visible{background:var(--glow);outline:none}
+.vline{position:absolute;top:0;bottom:0;width:0;border-left:1px solid var(--ink2);opacity:.6;pointer-events:none}
+.pdot{position:absolute;width:9px;height:9px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid var(--card);pointer-events:none;box-shadow:0 0 8px currentColor}
+.ann{position:absolute;top:0;bottom:0;width:0;border-left:1.5px dashed var(--gold);pointer-events:none;opacity:.8}
+.ann b{position:absolute;top:-12px;left:-10px;width:20px;height:20px;border-radius:50%;background:var(--card);border:1.5px solid var(--gold);font-size:10px;display:grid;place-items:center;color:var(--ink)}
+.agenda{margin-top:8px;border-top:1px solid var(--line);padding-top:16px}
+.agenda-h{font-family:var(--serif);font-style:italic;color:var(--ink2);font-size:15px;margin-bottom:10px}
+.ag{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px 20px;list-style:none;margin:0;padding:0}
+.ag li{display:grid;grid-template-columns:28px 48px minmax(0,1fr);gap:8px;align-items:baseline;font-size:14px;padding:6px 0;border-bottom:1px dotted var(--line)}
+.ag .n{font-size:11px;font-weight:800;color:var(--ink2)}
+.ag .y{font-weight:700}
+.ag .s{display:block;font-size:12px;color:var(--ink2)}
+/* circumplex */
+.circ-grid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px}
+.cplot{position:relative;height:480px;margin:8px 8px 40px 56px;border:1px solid var(--line);border-radius:4px;overflow:visible}
+.quad{position:absolute;pointer-events:none}
+.qlab{position:absolute;font-family:var(--serif);font-style:italic;font-size:15px;color:var(--ink2);padding:8px 10px}
+.cross{position:absolute;pointer-events:none;border-color:var(--ink2);opacity:.35}
+.tdot{position:absolute;width:6px;height:6px;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+.hd{position:absolute;width:18px;height:18px;border-radius:50%;transform:translate(-50%,-50%);border:2.5px solid var(--card);padding:0;cursor:pointer;transition:left .35s ease,top .35s ease;box-shadow:0 0 0 1px rgba(20,33,61,.2),0 4px 12px rgba(20,33,61,.25)}
+.hdl{position:absolute;transform:translate(12px,-50%);font-size:12px;font-weight:700;white-space:nowrap;pointer-events:none;transition:left .35s ease,top .35s ease;color:var(--ink);text-shadow:0 0 3px var(--card),0 0 3px var(--card)}
+.yearbig{font-family:var(--serif);font-size:64px;line-height:1;color:var(--red);font-weight:600}
+.play{font:inherit;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:8px;padding:10px 18px;min-height:44px;border-radius:999px;border:0;background:var(--chipOn);color:var(--chipOnT);cursor:pointer}
+.range{width:100%;accent-color:var(--red);min-height:32px}
+.rows{display:grid;gap:10px}
+.rowkv{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:6px 0;border-bottom:1px dotted var(--line)}
+/* bars */
+.dv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px}
+.dvh{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.bar-r{display:grid;grid-template-columns:110px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:14px;min-height:28px}
+.bar-r.l{grid-template-columns:64px minmax(0,1fr) 110px}
+.track{position:relative;height:14px}
+.bar{position:absolute;top:0;bottom:0;border-radius:3px}
+.term{font-family:var(--serif);font-style:italic;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.val{font-size:13px;color:var(--ink2);text-align:right}
+.bar-r.l .val{text-align:left}
+.bar-r.l .term{text-align:right}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font-size:13px}
+.pill i{font-style:normal;color:var(--ink2);font-size:12px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.h3{font-size:20px;margin-bottom:4px}
+.fam-r{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 54px;gap:12px;align-items:center;font-size:14px;min-height:30px}
+.bee{position:relative;height:38px;border-bottom:1px dotted var(--line)}
+.bee-l{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center}
+.bee-f{font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bdot{position:absolute;width:7px;height:7px;border-radius:50%;transform:translate(-50%,-50%);opacity:.85}
+.zero{position:absolute;top:0;bottom:0;width:0;border-left:1px solid var(--ink2);opacity:.5}
+.nbar{position:absolute;bottom:0;background:var(--line);border-radius:2px 2px 0 0}
+.stk{position:relative;height:26px;background:var(--soft);border-radius:4px}
+.seg2{position:absolute;top:3px;bottom:3px}
+.tot{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:var(--red);border-radius:2px}
+.mod{position:absolute;top:-4px;bottom:-4px;width:0;border-left:2px dotted var(--ink)}
+.per{font:inherit;text-align:left;width:100%;display:grid;grid-template-columns:190px minmax(0,1fr) 150px;gap:16px;align-items:center;padding:10px 12px;border:1px solid transparent;border-radius:10px;background:transparent;cursor:pointer;color:var(--ink)}
+.per:hover{background:var(--soft)}
+.per.on{border-color:var(--gold);background:var(--soft);box-shadow:0 0 0 3px var(--glow)}
+.per-l{font-size:14px;font-weight:600}
+.per-v{font-size:12px;color:var(--ink2);text-align:right;line-height:1.4}
+.arrow{font-weight:800;font-size:13px;width:14px;display:inline-block;text-align:center}
+.hmwrap{overflow-x:auto;padding-bottom:6px}
+.hm{display:grid;gap:3px;min-width:760px}
+.hm-l{font-size:13px;display:flex;align-items:center;padding-right:8px;white-space:nowrap}
+.hm-y{font-size:11px;color:var(--ink2);text-align:center}
+.cell{border:0;padding:0;height:26px;border-radius:3px;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.cell:hover{transform:scale(1.15);box-shadow:0 0 0 2px var(--gold),0 0 10px var(--glow);z-index:2;position:relative}
+.cell.on{box-shadow:0 0 0 2px var(--ink),0 0 0 4px var(--gold)}
+.cell.empty{background:transparent;cursor:default;border:1px dashed var(--line)}
+/* transcripts */
+.gal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.tc{font:inherit;text-align:left;color:var(--ink);cursor:pointer;padding:20px 20px 16px;display:flex;flex-direction:column;gap:10px;min-height:190px;overflow:hidden}
+.tc.on{border-color:var(--gold);box-shadow:0 0 0 3px var(--glow),0 18px 36px -14px var(--sh2)}
+.tc-h{font-size:11px;letter-spacing:.12em;font-weight:700;color:var(--ink2);font-variant:small-caps}
+.qmark{position:absolute;right:12px;top:-14px;font-family:var(--serif);font-size:110px;line-height:1;color:var(--line);z-index:0;pointer-events:none}
+.quote{font-family:var(--serif);font-style:italic;font-size:17px;line-height:1.45;flex:1 1 auto}
+.sc{display:flex;gap:6px;flex-wrap:wrap}
+.scp{font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px}
+.ledger{display:grid;grid-template-columns:minmax(0,1fr) 110px;font-size:14px}
+.ledger div{padding:7px 0;border-bottom:1px dotted var(--line)}
+.ledger .r{text-align:right}
+.ledger .tt{border-bottom:0;border-top:2px solid var(--ink);font-weight:800;padding-top:9px}
+.ledger .ic0{color:var(--ink2)}
+.mk{font-family:var(--serif);font-size:24px;line-height:1.9}
+.tk{padding:2px 3px;border-radius:4px;transition:box-shadow .2s,background .2s;cursor:default}
+.tk:hover{box-shadow:0 0 0 2px var(--gold),0 0 12px var(--glow)}
+.mcol{display:flex;flex-direction:column;gap:8px}
+.mpill{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:8px;font-size:14px;border:1px solid var(--line)}
+.mpill.agr{box-shadow:0 0 0 2px var(--gold)}
+.wf{display:grid;grid-template-columns:200px minmax(0,1fr) 70px;gap:12px;align-items:center;font-size:13px;min-height:30px}
+.wf .track{height:16px}
+.wf-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wf-l span{display:block;font-size:11px;color:var(--ink2)}
+/* robustness */
+.wf-q{margin-top:18px;padding:14px 18px;border-left:3px solid var(--red);background:var(--soft);border-radius:0 10px 10px 0}
+.wf-q .quote{margin:6px 0 4px}
+.gform{font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.45;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--ink)}
+.gmean{font-size:13px;color:var(--ink2)}
+.gauges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.gauge{padding:20px;display:flex;flex-direction:column;gap:8px}
+.gsvg{width:100%;max-width:200px;height:auto;display:block;margin:0 auto}
+.gbg{fill:none;stroke:var(--line);stroke-width:10;stroke-linecap:round}
+.gfg{fill:none;stroke-width:10;stroke-linecap:round;stroke-dasharray:100 100;animation:gfill 1.2s cubic-bezier(.3,.7,.2,1)}
+@keyframes gfill{from{stroke-dashoffset:100}}
+.gnum{font-family:var(--serif);font-size:34px;font-weight:600;text-align:center;margin-top:-46px;line-height:1}
+.verdict{align-self:center;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:3px 10px;border-radius:999px}
+.v-high{background:rgba(23,138,134,.14);color:var(--posT)}
+.v-medium{background:rgba(201,162,39,.2);color:var(--ink)}
+.v-low{background:rgba(192,57,43,.14);color:var(--negT)}
+.how summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink2);min-height:24px}
+.how p{font-size:13px;color:var(--ink2);margin-top:6px}
+.vbars{display:flex;align-items:flex-end;gap:20px;height:220px;border-bottom:1px solid var(--ink2);padding:0 8px}
+.vb{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px}
+.vb-b{width:70%;max-width:64px;border-radius:6px 6px 0 0}
+.vb-v{font-size:13px;font-weight:700}
+.vb-l{display:flex;gap:20px;padding:8px 8px 0}
+.vb-l span{flex:1 1 0;text-align:center;font-size:13px;color:var(--ink2)}
+.ck{border-bottom:1px solid var(--line)}
+.ck summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) 54px 84px 70px 90px 20px;gap:12px;align-items:center;padding:12px 4px;font-size:14px}
+.ck summary::-webkit-details-marker{display:none}
+.ck[open] summary .chev{transform:rotate(90deg)}
+.chev{transition:transform .2s;color:var(--ink2)}
+.tag{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);border:1px solid var(--line);border-radius:5px;padding:1px 6px;justify-self:start}
+.rate{font-size:13px;font-weight:800;padding:4px 10px;border-radius:999px;text-align:center}
+.rate.ok{background:rgba(23,138,134,.16);color:var(--posT)}
+.rate.mid{background:rgba(201,162,39,.22);color:var(--ink)}
+.rate.bad{background:rgba(192,57,43,.15);color:var(--negT)}
+.pairs{display:grid;gap:8px;padding:0 4px 16px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr) 80px 24px;gap:10px;align-items:center;font-size:14px;padding:8px 12px;background:var(--soft);border-radius:8px}
+.pair q{font-family:var(--serif);font-style:italic;quotes:"\201C" "\201D"}
+/* tables */
+.tbl{display:grid;font-size:14px;min-width:620px}
+.tbl>div{padding:9px 10px;border-bottom:1px solid var(--line)}
+.tbl .th{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);border-bottom:2px solid var(--ink)}
+.tbl .r{text-align:right}
+.scroll{overflow-x:auto}
+.met{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:16px}
+.metc{padding:14px 16px;border-radius:10px;background:var(--soft);border:1px solid var(--line)}
+.metc h4{font-family:var(--sans);font-size:13px;font-weight:700;margin-bottom:8px}
+.flag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;margin-top:8px}
+.flag.ok{background:rgba(23,138,134,.16);color:var(--posT)}
+.flag.bad{background:rgba(192,57,43,.15);color:var(--negT)}
+.na{display:flex;align-items:center;gap:14px;padding:20px;border:1px dashed var(--line);border-radius:12px;color:var(--ink2);font-size:14px}
+/* method */
+.pipe{display:flex;align-items:stretch;gap:0;flex-wrap:wrap}
+.pstep{flex:1 1 150px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--card);min-width:140px}
+.pstep b{display:block;font-family:var(--serif);font-size:17px}
+.pstep span{font-size:13px;color:var(--ink2);display:block;margin-top:4px}
+.pstep i{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--red)}
+.parr{flex:0 0 28px;display:grid;place-items:center;color:var(--gold)}
+.aud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.lim{margin:0;padding-left:20px;display:grid;gap:8px}
+.foot{margin-top:80px;padding:48px 0 64px;border-top:1px solid var(--line);background:var(--soft);font-size:14px;color:var(--ink2)}
+.foot h3{color:var(--ink);font-size:18px;margin-bottom:8px}
+.refs{margin:0;padding-left:18px;display:grid;gap:6px}
+.tip{position:fixed;z-index:80;min-width:180px;max-width:280px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 4px var(--sh),0 18px 40px -8px var(--sh2);pointer-events:none;font-size:13px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.th-night .tip{background:#1B2438}
+.tip-t{font-weight:800;font-size:13px}
+.tip-s{color:var(--ink2);font-size:12px;margin-bottom:6px}
+.tip-r{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:center;padding:2px 0}
+.tip-r b{font-weight:700}
+@media (max-width:980px){
+.hero-grid,.circ-grid,.grid2{grid-template-columns:minmax(0,1fr)}
+.kpis,.gal,.aud{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gauges,.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:640px){
+.wrap{padding:0 16px}
+.nav-in{gap:10px;height:56px}
+.brand span{display:none}
+.kpis,.gal,.aud,.gauges,.grid3,.dv{grid-template-columns:minmax(0,1fr)}
+.dv{gap:16px}
+.plot,.cplot{margin-left:44px}
+.cplot{height:380px}
+.per{grid-template-columns:minmax(0,1fr)}
+.per-v{text-align:left}
+.ck summary{grid-template-columns:minmax(0,1fr) 70px 20px}
+.ck .hide-s{display:none}
+.pair{grid-template-columns:minmax(0,1fr);gap:4px}
+.wf{grid-template-columns:120px minmax(0,1fr) 60px}
+.bee-l{grid-template-columns:96px minmax(0,1fr)}
+.parr{flex-basis:100%;height:24px;transform:rotate(90deg)}
+.part-in{gap:14px}
+.part-l{width:52px;height:52px;font-size:26px}
+}
+@media (prefers-reduced-motion:reduce){
+.pp *{animation:none!important;transition:none!important}
+.rv{opacity:1;transform:none}
+.rv .draw{clip-path:none}
+.rv .grow,.rv .growy{transform:none}
+html{scroll-behavior:auto}
+}
+@media print{.rv{opacity:1;transform:none}.rv .draw{clip-path:none}.rv .grow,.rv .growy{transform:none}.nav{position:static}.tip{display:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<template id="dc-tpl">
+<div class="{{ themeCls }}" onMouseMove="{{ spot }}">
+
+<header class="nav">
+<div class="wrap nav-in">
+<a href="#hero" class="brand"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--red)"><path class="ic" d="M2.5 18a9.5 9.5 0 0 1 19 0"></path><path class="ic" d="M6.5 18a5.5 5.5 0 0 1 11 0"></path><circle cx="12" cy="18" r="1.4" fill="currentColor"></circle></svg><span>Parliament Pulse</span></a>
+<nav class="nav-links" aria-label="Sections">
+<a href="#pulse" class="{{ nav.pulse }}">Pulse</a>
+<a href="#global" class="{{ nav.global }}">A · Global</a>
+<a href="#local" class="{{ nav.local }}">B · Local</a>
+<a href="#robustness" class="{{ nav.robustness }}">C · Robustness</a>
+<a href="#fairness" class="{{ nav.fairness }}">D · Fairness</a>
+<a href="#method" class="{{ nav.method }}">E · Method</a>
+</nav>
+<div class="seg" role="group" aria-label="Score shown across the page">
+<button type="button" class="{{ nav.vCls }}" aria-pressed="{{ nav.vOn }}" onClick="{{ setV }}">Valence</button>
+<button type="button" class="{{ nav.aCls }}" aria-pressed="{{ nav.aOn }}" onClick="{{ setA }}">Arousal</button>
+</div>
+</div>
+<div class="prog" ref="{{ progRef }}"></div>
+</header>
+
+<main>
+<!-- HERO -->
+<section id="hero" class="hero" aria-labelledby="hero-q">
+<div class="wrap hero-grid">
+<div>
+<p class="kicker">Hi!ckathon · AI &amp; Democracy · HEC Paris × Institut Polytechnique de Paris</p>
+<h1 id="hero-q" class="display" style="margin-top: 14px">How can we make predicted emotionality robust and explainable, to understand what really drives the evolution of public speech?</h1>
+<p class="lede">An unsupervised model scores the <b>valence</b> (negative → positive) and <b>arousal</b> (calm → intense) of every speech in four parliaments, then shows its working: coefficients, SHAP, LIME, occlusion, word shifts, behavioural tests and fairness metrics.</p>
+<p class="ctx"><span class="ctx-i" aria-hidden="true"></span><span>Context: emotional register in the Assemblée rose from 27% to 40% (2007–2022), Algan et al.</span></p>
+<p class="meta">Model <b style="color: var(--ink)">{{ hero.model }}</b> · generated {{ hero.generated }}</p>
+</div>
+<figure style="margin: 0">
+<div class="hemi" onMouseMove="{{ hemiMove }}" onMouseLeave="{{ hideTip }}" role="img" aria-label="{{ hero.aria }}">
+<sc-for list="{{ hero.arcs }}" as="a" hint-placeholder-count="4"><svg class="layer" viewBox="0 0 200 100" aria-hidden="true"><path class="arc" d="{{ a.d }}" stroke="{{ a.c }}"></path></svg></sc-for>
+<sc-for list="{{ hero.seats }}" as="s" hint-placeholder-count="40"><span class="{{ s.cls }}" style="left: {{ s.x }}%; top: {{ s.y }}%; background: {{ s.c }}; animation-delay: {{ s.d }}s"></span></sc-for>
+<div class="well"><b>{{ hero.seatsN }}</b><span>seats in the chamber</span></div>
+</div>
+<figcaption style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px">
+<div class="legend"><sc-for list="{{ hero.sectors }}" as="g" hint-placeholder-count="4"><span><span class="ldot" style="background: {{ g.c }}"></span>{{ g.label }}</span></sc-for></div>
+<div class="legend"><span>Each seat is a sampled slice of the record (parliament × topic × year), coloured by predicted {{ tgtLabel }}:</span><span>{{ scale.lo }}<span class="ramp" style="background: {{ scale.grad }}"></span>{{ scale.hi }}</span></div>
+</figcaption>
+</figure>
+</div>
+<div class="wrap kpis">
+<sc-for list="{{ hero.kpis }}" as="k" hint-placeholder-count="4">
+<div class="card kpi"><div class="kpi-v">{{ k.value }}</div><div class="kpi-l">{{ k.label }}</div><div class="kpi-n">{{ k.note }}</div></div>
+</sc-for>
+</div>
+</section>
+
+<!-- PULSE -->
+<section id="pulse" class="sec rv {{ rv.pulse }}" data-reveal="pulse">
+<div class="wrap">
+<div class="head"><span class="badge" aria-hidden="true">1</span><div><p class="kicker">Pulse</p><h2>The emotional temperature of four chambers, year by year</h2><p class="sub">Mean predicted {{ tgtLabel }} per year, with 95% confidence bands. Toggle parliaments; hover or tab through the years to compare.</p></div></div>
+<sc-if value="{{ pulse.ok }}" hint-placeholder-val="{{ true }}">
+<div class="card pad">
+<div class="toolbar">
+<div class="chips" role="group" aria-label="Parliaments shown">
+<sc-for list="{{ pulse.chips }}" as="c" hint-placeholder-count="4"><button type="button" class="{{ c.cls }}" aria-pressed="{{ c.on }}" onClick="{{ c.toggle }}" onMouseEnter="{{ c.enter }}" onMouseLeave="{{ c.leave }}" onFocus="{{ c.enter }}" onBlur="{{ c.leave }}"><span class="cdot" style="background: {{ c.color }}"></span>{{ c.label }}<span style="font-weight: 400; color: var(--ink2)">{{ c.last }}</span></button></sc-for>
+</div>
+<span class="ax">{{ pulse.axis }}</span>
+</div>
+<figure style="margin: 0" onMouseLeave="{{ hideTip }}">
+<div class="plot">
+<sc-for list="{{ pulse.yt }}" as="t" hint-placeholder-count="5"><div class="gy" style="top: {{ t.p }}%"><span>{{ t.label }}</span></div></sc-for>
+<sc-for list="{{ pulse.xt }}" as="t" hint-placeholder-count="8"><div class="gxl" style="left: {{ t.p }}%"></div><div class="gx" style="left: {{ t.p }}%">{{ t.label }}</div></sc-for>
+<sc-for list="{{ pulse.anns }}" as="a" hint-placeholder-count="5"><div class="ann" style="left: {{ a.p }}%"><b>{{ a.n }}</b></div></sc-for>
+<sc-for list="{{ pulse.series }}" as="s" hint-placeholder-count="4"><svg class="layer draw {{ s.cls }}" viewBox="0 0 1000 1000" preserveAspectRatio="none" style="color: {{ s.color }}"><title>{{ s.title }}</title><path class="band" d="{{ s.band }}" fill="{{ s.color }}"></path><path class="ln" d="{{ s.line }}" stroke="{{ s.color }}"></path></svg></sc-for>
+<sc-if value="{{ pulse.hv.show }}" hint-placeholder-val="{{ false }}"><div class="vline" style="left: {{ pulse.hv.p }}%"></div><sc-for list="{{ pulse.hv.dots }}" as="d"><span class="pdot" style="left: {{ d.x }}%; top: {{ d.y }}%; background: {{ d.c }}; color: {{ d.c }}"></span></sc-for></sc-if>
+<sc-for list="{{ pulse.hits }}" as="h" hint-placeholder-count="10"><button type="button" class="hit" style="left: {{ h.l }}%; width: {{ h.w }}%" aria-label="{{ h.aria }}" onMouseEnter="{{ h.enter }}" onFocus="{{ h.enter }}" onBlur="{{ hideTip }}"></button></sc-for>
+</div>
+<figcaption class="sr">{{ pulse.aria }}</figcaption>
+</figure>
+<div class="agenda">
+<p class="agenda-h">Order of the day: events annotated on the time axis</p>
+<ol class="ag">
+<sc-for list="{{ pulse.anns }}" as="a" hint-placeholder-count="5"><li><span class="n">Item {{ a.n }}</span><span class="y">{{ a.year }}</span><span>{{ a.label }}<span class="s">{{ a.scope }}</span></span></li></sc-for>
+</ol>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ pulse.na }}" hint-placeholder-val="{{ false }}"><div class="na">Pulse data not available in this build.</div></sc-if>
+</div>
+</section>
+
+<!-- CIRCUMPLEX -->
+<section id="circumplex" class="sec rv {{ rv.circ }}" data-reveal="circ">
+<div class="wrap">
+<div class="head"><span class="badge" aria-hidden="true">2</span><div><p class="kicker">Emotion circumplex</p><h2>Where each chamber sits on the map of feeling, and how it moved</h2><p class="sub">Valence across, arousal up. Each parliament traces its yearly path; axes cross at the corpus average, so quadrants read relative to the whole record.</p></div></div>
+<sc-if value="{{ circ.ok }}" hint-placeholder-val="{{ true }}">
+<div class="circ-grid">
+<div class="card pad">
+<figure style="margin: 0" onMouseLeave="{{ hideTip }}">
+<div class="cplot">
+<div class="quad" style="left: 0; top: 0; width: {{ circ.cx }}%; height: {{ circ.cy }}%; background: {{ circ.qTL }}"></div>
+<div class="quad" style="left: {{ circ.cx }}%; top: 0; right: 0; height: {{ circ.cy }}%; background: {{ circ.qTR }}"></div>
+<div class="quad" style="left: 0; top: {{ circ.cy }}%; width: {{ circ.cx }}%; bottom: 0; background: {{ circ.qBL }}"></div>
+<div class="quad" style="left: {{ circ.cx }}%; top: {{ circ.cy }}%; right: 0; bottom: 0; background: {{ circ.qBR }}"></div>
+<span class="qlab" style="left: 0; top: 0">angry / tense</span>
+<span class="qlab" style="right: 0; top: 0">enthusiastic</span>
+<span class="qlab" style="left: 0; bottom: 0">sad / weary</span>
+<span class="qlab" style="right: 0; bottom: 0">calm / content</span>
+<div class="cross" style="left: {{ circ.cx }}%; top: 0; bottom: 0; border-left: 1px solid"></div>
+<div class="cross" style="top: {{ circ.cy }}%; left: 0; right: 0; border-top: 1px solid"></div>
+<sc-for list="{{ circ.yt }}" as="t"><div class="gy" style="top: {{ t.p }}%; border-top-color: transparent"><span>{{ t.label }}</span></div></sc-for>
+<sc-for list="{{ circ.xt }}" as="t"><div class="gx" style="left: {{ t.p }}%">{{ t.label }}</div></sc-for>
+<sc-for list="{{ circ.series }}" as="s" hint-placeholder-count="4"><svg class="layer {{ s.cls }}" viewBox="0 0 1000 1000" preserveAspectRatio="none" style="color: {{ s.color }}"><title>{{ s.title }}</title><path class="ln thin" d="{{ s.full }}" stroke="{{ s.color }}" style="opacity: .25"></path><path class="ln" d="{{ s.past }}" stroke="{{ s.color }}"></path></svg></sc-for>
+<sc-for list="{{ circ.dots }}" as="d"><span class="tdot" style="left: {{ d.x }}%; top: {{ d.y }}%; background: {{ d.c }}; opacity: {{ d.o }}"></span></sc-for>
+<sc-for list="{{ circ.heads }}" as="h" hint-placeholder-count="4"><button type="button" class="hd" style="left: {{ h.x }}%; top: {{ h.y }}%; background: {{ h.c }}" aria-label="{{ h.aria }}" onMouseEnter="{{ h.enter }}" onFocus="{{ h.enter }}" onBlur="{{ hideTip }}"></button><span class="hdl" style="left: {{ h.x }}%; top: {{ h.y }}%">{{ h.label }}</span></sc-for>
+</div>
+<figcaption class="ax" style="display: flex; justify-content: space-between; margin-left: 56px"><span>← more negative · valence · more positive →</span><span>↑ arousal (more intense)</span></figcaption>
+</figure>
+</div>
+<div class="card pad" style="display: flex; flex-direction: column; gap: 16px">
+<div><p class="small">Year shown</p><div class="yearbig" aria-live="polite">{{ circ.year }}</div></div>
+<label class="small" for="cy-range">Drag through time</label>
+<input id="cy-range" class="range" type="range" min="{{ circ.min }}" max="{{ circ.max }}" step="1" value="{{ circ.year }}" onChange="{{ setYear }}">
+<div class="small" style="display: flex; justify-content: space-between; margin-top: -10px"><span>{{ circ.min }}</span><span>{{ circ.max }}</span></div>
+<button type="button" class="play" onClick="{{ togglePlay }}" aria-pressed="{{ circ.playing }}"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ circ.playIcon }}" fill="currentColor"></path></svg>{{ circ.playLabel }}</button>
+<div class="rows">
+<sc-for list="{{ circ.heads }}" as="h"><div class="rowkv"><span><span class="ldot" style="background: {{ h.c }}"></span>{{ h.label }}</span><span>{{ h.vals }}</span></div></sc-for>
+</div>
+<p class="small">Russell’s circumplex model places emotions on two axes: pleasantness (valence) and activation (arousal).</p>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ circ.na }}" hint-placeholder-val="{{ false }}"><div class="na">Circumplex needs both valence and arousal in “pulse”: not available.</div></sc-if>
+</div>
+</section>
+
+<div class="divider" aria-hidden="true"><div class="mini"><sc-for list="{{ mini }}" as="d"><span style="left: {{ d.x }}%; top: {{ d.y }}%; background: {{ d.c }}; animation-delay: {{ d.d }}s"></span></sc-for></div></div>
+
+<!-- PART A -->
+<section id="global" class="part" aria-labelledby="pa">
+<div class="wrap part-in"><span class="part-l" aria-hidden="true">A</span><div style="flex: 1 1 auto"><p class="kicker">Part A · Global explanations</p><h2 id="pa">What the model has learned, across all 372k speeches</h2><p class="sub">Which words, rhetorical habits and features move the {{ tgtLabel }} score, and which of them explain the change over time.</p></div><svg class="part-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="ic" d="M2.5 18a9.5 9.5 0 0 1 19 0"></path><path class="ic" d="M6.5 18a5.5 5.5 0 0 1 11 0"></path><circle cx="12" cy="18" r="1.4" fill="currentColor"></circle></svg></div>
+</section>
+
+<!-- A1 -->
+<section id="a1" class="sec rv {{ rv.a1 }}" data-reveal="a1">
+<div class="wrap">
+<div class="head"><div><p class="kicker">A1 · Word coefficients</p><h2>The vocabulary of {{ a1.title }}</h2><p class="sub">Exact weights of the interpretable student model: each occurrence of a word adds its coefficient to the score (intercept {{ a1.intercept }}).</p></div></div>
+<sc-if value="{{ a1.ok }}" hint-placeholder-val="{{ true }}">
+<div class="card pad">
+<div class="toolbar"><div class="seg" role="group" aria-label="Language"><button type="button" class="{{ a1.frCls }}" aria-pressed="{{ a1.frOn }}" onClick="{{ setFr }}">Français</button><button type="button" class="{{ a1.enCls }}" aria-pressed="{{ a1.enOn }}" onClick="{{ setEn }}">English</button></div><span class="ax">Coefficient per occurrence</span></div>
+<div class="dv">
+<div><div class="dvh" style="text-align: right">{{ a1.negH }}</div>
+<sc-for list="{{ a1.neg }}" as="r" hint-placeholder-count="8"><div class="bar-r l"><span class="val">{{ r.val }}</span><div class="track"><div class="bar grow l" style="right: 0; width: {{ r.w }}; background: {{ r.c }}"></div></div><span class="term">{{ r.term }}</span></div></sc-for>
+</div>
+<div><div class="dvh">{{ a1.posH }}</div>
+<sc-for list="{{ a1.pos }}" as="r" hint-placeholder-count="8"><div class="bar-r"><span class="term">{{ r.term }}</span><div class="track"><div class="bar grow" style="left: 0; width: {{ r.w }}; background: {{ r.c }}"></div></div><span class="val">{{ r.val }}</span></div></sc-for>
+</div>
+</div>
+<div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; gap: 16px; flex-wrap: wrap; align-items: center">
+<span class="small" style="max-width: 46ch"><b style="color: var(--ink)">Group markers</b>: forms of address that reveal who is speaking. Their weights should stay near zero; large values would signal the model scoring people, not words.</span>
+<div class="pills"><sc-for list="{{ a1.markers }}" as="m" hint-placeholder-count="5"><span class="pill"><span class="serif" style="font-style: italic">{{ m.term }}</span><i>{{ m.val }}</i></span></sc-for></div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ a1.na }}" hint-placeholder-val="{{ false }}"><div class="na">Word coefficients not available.</div></sc-if>
+</div>
+</section>
+
+<!-- A2 -->
+<section id="a2" class="sec rv {{ rv.a2 }}" data-reveal="a2">
+<div class="wrap">
+<div class="head"><div><p class="kicker">A2 · SHAP</p><h2>Which families of features matter, and how</h2><p class="sub">Mean |SHAP| by feature family; the beeswarm shows each speech’s contribution coloured by the feature’s value; the dependence curve traces one feature’s average effect.</p></div></div>
+<div class="grid2">
+<div class="card pad">
+<h3 class="h3">Family importance</h3><p class="small" style="margin-bottom: 14px">Mean absolute SHAP value, {{ tgtLabel }}</p>
+<sc-if value="{{ a2.famOk }}" hint-placeholder-val="{{ true }}">
+<div class="rows" style="gap: 6px"><sc-for list="{{ a2.fams }}" as="f" hint-placeholder-count="7"><div class="fam-r"><span>{{ f.name }}</span><div class="track"><div class="bar grow" style="left: 0; width: {{ f.w }}; background: {{ f.c }}"></div></div><span class="val">{{ f.val }}</span></div></sc-for></div>
+</sc-if>
+<sc-if value="{{ a2.famNa }}" hint-placeholder-val="{{ false }}"><div class="na">Not available.</div></sc-if>
+</div>
+<div class="card pad">
+<h3 class="h3">Beeswarm</h3>
+<div class="legend" style="margin-bottom: 10px"><span>feature value: low<span class="ramp" style="background: {{ scale.seq }}"></span>high</span></div>
+<sc-if value="{{ a2.beeOk }}" hint-placeholder-val="{{ true }}">
+<div>
+<sc-for list="{{ a2.bees }}" as="b" hint-placeholder-count="6"><div class="bee-l"><span class="bee-f" title="{{ b.family }}">{{ b.feature }}</span><div class="bee"><div class="zero" style="left: 50%"></div><sc-for list="{{ b.pts }}" as="p"><span class="bdot" style="left: {{ p.l }}%; top: {{ p.t }}%; background: {{ p.c }}"></span></sc-for></div></div></sc-for>
+<div class="bee-l"><span></span><div class="ax" style="display: flex; justify-content: space-between; padding-top: 6px"><span>{{ a2.bMin }}</span><span>0 · SHAP value</span><span>{{ a2.bMax }}</span></div></div>
+</div>
+</sc-if>
+<sc-if value="{{ a2.beeNa }}" hint-placeholder-val="{{ false }}"><div class="na">Not available.</div></sc-if>
+</div>
+</div>
+<div class="card pad" style="margin-top: 24px">
+<div class="toolbar"><div><h3 class="h3">Dependence curve</h3><p class="small">Average SHAP effect of <b style="color: var(--ink)">{{ a2.depName }}</b> across its range, with 95% band; grey bars show how many speeches sit in each bin.</p></div></div>
+<sc-if value="{{ a2.depOk }}" hint-placeholder-val="{{ true }}">
+<div class="chips" role="group" aria-label="Feature"><sc-for list="{{ a2.depChips }}" as="c" hint-placeholder-count="6"><button type="button" class="{{ c.cls }}" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}">{{ c.label }}</button></sc-for></div>
+<figure style="margin: 0">
+<div class="plot" style="height: 260px">
+<sc-for list="{{ a2.dep.nb }}" as="n"><div class="nbar growy" style="left: {{ n.l }}%; width: {{ n.w }}%; height: {{ n.h }}%"></div></sc-for>
+<sc-for list="{{ a2.dep.yt }}" as="t"><div class="gy" style="top: {{ t.p }}%"><span>{{ t.label }}</span></div></sc-for>
+<sc-for list="{{ a2.dep.xt }}" as="t"><div class="gx" style="left: {{ t.p }}%">{{ t.label }}</div></sc-for>
+<svg class="layer draw" viewBox="0 0 1000 1000" preserveAspectRatio="none"><title>Dependence curve for {{ a2.depName }}</title><path class="band" d="{{ a2.dep.band }}" fill="{{ a2.dep.c }}"></path><path class="ln" d="{{ a2.dep.line }}" stroke="{{ a2.dep.c }}"></path></svg>
+</div>
+<figcaption class="ax" style="margin-left: 56px">feature value → (bins) · ↑ SHAP contribution to {{ tgtLabel }}</figcaption>
+</figure>
+</sc-if>
+<sc-if value="{{ a2.depNa }}" hint-placeholder-val="{{ false }}"><div class="na">Not available.</div></sc-if>
+</div>
+</div>
+</section>
+
+<!-- A3 WHY -->
+<section id="why" class="sec rv {{ rv.why }}" data-reveal="why">
+<div class="wrap">
+<div class="head"><span class="badge" aria-hidden="true">3</span><div><p class="kicker">A3 · Why it changed</p><h2>Decomposing the change between periods</h2><p class="sub">Each bar splits the change in mean {{ tgtLabel }} between two periods into the contribution of each feature family (red tick: observed total; dotted: model-explained). Pick a period to see which words drove it.</p></div></div>
+<sc-if value="{{ why.ok }}" hint-placeholder-val="{{ true }}">
+<div class="card pad">
+<div class="toolbar"><div class="chips" role="group" aria-label="Parliament"><sc-for list="{{ why.srcChips }}" as="c" hint-placeholder-count="4"><button type="button" class="{{ c.cls }}" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}"><span class="cdot" style="background: {{ c.color }}"></span>{{ c.label }}</button></sc-for></div><span class="ax">← lowers {{ tgtLabel }} · raises →</span></div>
+<div class="rows" style="gap: 4px">
+<sc-for list="{{ why.rows }}" as="r" hint-placeholder-count="4"><button type="button" class="{{ r.cls }}" aria-pressed="{{ r.on }}" onClick="{{ r.pick }}"><span class="per-l">{{ r.period }}</span><div class="stk"><div class="zero" style="left: 50%"></div><sc-for list="{{ r.segs }}" as="s"><div class="seg2" style="left: {{ s.l }}%; width: {{ s.w }}%; background: {{ s.c }}" title="{{ s.title }}"></div></sc-for><div class="mod" style="left: {{ r.mp }}%"></div><div class="tot" style="left: {{ r.tp }}%"></div></div><span class="per-v">total {{ r.total }}<br>model {{ r.model }}</span></button></sc-for>
+</div>
+<div class="legend" style="margin-top: 14px"><sc-for list="{{ why.legend }}" as="l"><span><span class="ldot" style="background: {{ l.c }}; border-radius: 2px"></span>{{ l.label }}</span></sc-for></div>
+</div>
+<div class="card pad" style="margin-top: 24px">
+<div class="toolbar"><div><h3 class="h3">Word shift · {{ why.wsTitle }}</h3><p class="small">{{ why.wsSub }}</p></div><span class="ax">↑ more frequent · ↓ less frequent (per 10k tokens)</span></div>
+<sc-if value="{{ why.wsOk }}" hint-placeholder-val="{{ true }}">
+<div class="dv">
+<div><div class="dvh" style="text-align: right">Pulled {{ tgtLabel }} down</div>
+<sc-for list="{{ why.down }}" as="r" hint-placeholder-count="8"><div class="bar-r l" style="grid-template-columns: 64px minmax(0,1fr) 150px"><span class="val">{{ r.val }}</span><div class="track"><div class="bar grow l" style="right: 0; width: {{ r.w }}; background: {{ r.c }}"></div></div><span class="term" title="{{ r.freq }}"><span class="arrow" aria-label="{{ r.aria }}">{{ r.arrow }}</span> {{ r.term }} <span class="small" style="font-style: normal">{{ r.freq }}</span></span></div></sc-for>
+</div>
+<div><div class="dvh">Pushed {{ tgtLabel }} up</div>
+<sc-for list="{{ why.up }}" as="r" hint-placeholder-count="8"><div class="bar-r" style="grid-template-columns: 150px minmax(0,1fr) 64px"><span class="term" title="{{ r.freq }}"><span class="arrow" aria-label="{{ r.aria }}">{{ r.arrow }}</span> {{ r.term }} <span class="small" style="font-style: normal">{{ r.freq }}</span></span><div class="track"><div class="bar grow" style="left: 0; width: {{ r.w }}; background: {{ r.c }}"></div></div><span class="val">{{ r.val }}</span></div></sc-for>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ why.wsNa }}" hint-placeholder-val="{{ false }}"><div class="na">No word shift for this parliament and period.</div></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ why.na }}" hint-placeholder-val="{{ false }}"><div class="na">Change decomposition not available.</div></sc-if>
+</div>
+</section>
+
+<!-- A4 -->
+<section id="a4" class="sec rv {{ rv.a4 }}" data-reveal="a4">
+<div class="wrap">
+<div class="head"><div><p class="kicker">A4 · Topics</p><h2>Which debates run hot or cold</h2><p class="sub">Mean {{ tgtLabel }} by topic and year. Click a cell to read example speeches on that topic.</p></div></div>
+<sc-if value="{{ a4.ok }}" hint-placeholder-val="{{ true }}">
+<div class="card pad">
+<div class="toolbar"><div class="chips" role="group" aria-label="Parliament"><sc-for list="{{ a4.srcChips }}" as="c" hint-placeholder-count="4"><button type="button" class="{{ c.cls }}" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}"><span class="cdot" style="background: {{ c.color }}"></span>{{ c.label }}</button></sc-for></div><span class="legend">{{ a4.lo }}<span class="ramp" style="background: {{ a4.grad }}"></span>{{ a4.hi }}</span></div>
+<div class="hmwrap" onMouseLeave="{{ hideTip }}">
+<div class="hm" style="grid-template-columns: {{ a4.cols }}">
+<span></span><sc-for list="{{ a4.years }}" as="y"><span class="hm-y">{{ y.label }}</span></sc-for>
+<sc-for list="{{ a4.rows }}" as="r" hint-placeholder-count="10"><span class="hm-l">{{ r.label }}</span><sc-for list="{{ r.cells }}" as="c"><button type="button" class="{{ c.cls }}" style="background: {{ c.bg }}" aria-label="{{ c.aria }}" onClick="{{ c.pick }}" onMouseEnter="{{ c.enter }}" onFocus="{{ c.enter }}" onBlur="{{ hideTip }}"></button></sc-for></sc-for>
+</div>
+</div>
+<sc-if value="{{ a4.sel.show }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line)">
+<p class="kicker" style="color: var(--ink2)">{{ a4.sel.head }}</p>
+<p class="small" style="margin: 4px 0 14px">{{ a4.sel.stats }}</p>
+<div class="grid2">
+<sc-for list="{{ a4.sel.ex }}" as="e"><div class="card" style="padding: 18px 20px"><span class="qmark" aria-hidden="true">“</span><p class="tc-h">{{ e.head }}</p><p class="quote" style="margin-top: 6px">{{ e.text }}</p><div class="sc" style="margin-top: 10px"><span class="scp" style="background: {{ e.vb }}; color: {{ e.vt }}">valence {{ e.v }}</span><span class="scp" style="background: {{ e.ab }}; color: {{ e.at }}">arousal {{ e.a }}</span></div></div></sc-for>
+</div>
+<sc-if value="{{ a4.sel.none }}" hint-placeholder-val="{{ false }}"><p class="small">No example speeches stored for this topic.</p></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ a4.hint }}" hint-placeholder-val="{{ true }}"><p class="small" style="margin-top: 14px">Tip: click any cell to open the speeches behind it.</p></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ a4.na }}" hint-placeholder-val="{{ false }}"><div class="na">Topic data not available.</div></sc-if>
+</div>
+</section>
+
+<!-- A5 -->
+<section id="a5" class="sec rv {{ rv.a5 }}" data-reveal="a5">
+<div class="wrap">
+<div class="head"><div><p class="kicker">A5 · Parliaments compared</p><h2>Same feature, different chambers</h2><p class="sub">Does a feature mean the same thing in Paris, London and Washington? Left: one feature’s effect estimated per parliament. Right: family importance per parliament.</p></div></div>
+<div class="grid2">
+<div class="card pad" style="align-self: start; position: sticky; top: 96px">
+<sc-if value="{{ a5.ok }}" hint-placeholder-val="{{ true }}">
+<h3 class="h3">Effect of <span style="font-family: ui-monospace,Menlo,monospace; font-size: 16px">{{ a5.feature }}</span></h3>
+<div class="legend" style="margin-top: 6px"><sc-for list="{{ a5.series }}" as="s"><span><span class="ldot" style="background: {{ s.color }}"></span>{{ s.label }}</span></sc-for></div>
+<div class="plot" style="height: 400px">
+<sc-for list="{{ a5.yt }}" as="t"><div class="gy" style="top: {{ t.p }}%"><span>{{ t.label }}</span></div></sc-for>
+<sc-for list="{{ a5.xt }}" as="t"><div class="gx" style="left: {{ t.p }}%">{{ t.label }}</div></sc-for>
+<sc-for list="{{ a5.series }}" as="s"><svg class="layer draw" viewBox="0 0 1000 1000" preserveAspectRatio="none"><title>{{ s.label }}</title><path class="band" d="{{ s.band }}" fill="{{ s.color }}"></path><path class="ln" d="{{ s.line }}" stroke="{{ s.color }}"></path></svg></sc-for>
+</div>
+<p class="ax" style="margin-left: 56px">feature value → · ↑ effect on {{ tgtLabel }}</p>
+</sc-if>
+<sc-if value="{{ a5.na }}" hint-placeholder-val="{{ false }}"><div class="na">Per-parliament interaction curves not available.</div></sc-if>
+</div>
+<div class="card pad">
+<h3 class="h3">Family importance by parliament</h3>
+<div class="legend" style="margin: 6px 0 12px"><sc-for list="{{ a5.srcLegend }}" as="s"><span><span class="ldot" style="background: {{ s.c }}"></span>{{ s.label }}</span></sc-for></div>
+<sc-if value="{{ a5.famOk }}" hint-placeholder-val="{{ true }}">
+<div class="rows" style="gap: 12px">
+<sc-for list="{{ a5.fams }}" as="f" hint-placeholder-count="7"><div><div class="small" style="color: var(--ink)">{{ f.name }}</div><div style="display: grid; gap: 2px; margin-top: 4px"><sc-for list="{{ f.bars }}" as="b"><div style="display: grid; grid-template-columns: minmax(0,1fr) 48px; gap: 8px; align-items: center"><div class="track" style="height: 7px"><div class="bar grow" style="left: 0; width: {{ b.w }}; background: {{ b.c }}" title="{{ b.title }}"></div></div><span class="val" style="font-size: 11px">{{ b.val }}</span></div></sc-for></div></div></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ a5.famNa }}" hint-placeholder-val="{{ false }}"><div class="na">Not available.</div></sc-if>
+</div>
+</div>
+</div>
+</section>
+
+<div class="divider" aria-hidden="true"><div class="mini"><sc-for list="{{ mini }}" as="d"><span style="left: {{ d.x }}%; top: {{ d.y }}%; background: {{ d.c }}; animation-delay: {{ d.d }}s"></span></sc-for></div></div>
+
+<!-- PART B -->
+<section id="local" class="part" aria-labelledby="pb">
+<div class="wrap part-in"><span class="part-l" aria-hidden="true">B</span><div style="flex: 1 1 auto"><p class="kicker">Part B · Local explanations</p><h2 id="pb">Explain one speech, word by word</h2><p class="sub">Pick an excerpt from the record. Four methods explain the same score; where they agree, you can trust the explanation.</p></div><svg class="part-ic" viewBox="0 0 24 24" aria-hidden="true"><circle class="ic" cx="10.5" cy="10.5" r="6.5"></circle><path class="ic" d="M15.5 15.5l5.5 5.5"></path></svg></div>
+</section>
+
+<section id="b1" class="sec rv {{ rv.b1 }}" data-reveal="b1">
+<div class="wrap">
+<sc-if value="{{ b.ok }}" hint-placeholder-val="{{ true }}">
+<div class="head"><div><p class="kicker">B1 · From the record</p><h2>Choose an excerpt</h2></div></div>
+<div class="gal">
+<sc-for list="{{ b.cards }}" as="c" hint-placeholder-count="8"><button type="button" class="{{ c.cls }}" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}"><span class="qmark" aria-hidden="true">“</span><span class="tc-h">{{ c.head }}</span><span class="quote">{{ c.text }}</span><span class="sc"><span class="scp" style="background: {{ c.vb }}; color: {{ c.vt }}">V {{ c.v }}</span><span class="scp" style="background: {{ c.ab }}; color: {{ c.at }}">A {{ c.a }}</span></span></button></sc-for>
+</div>
+
+<div class="card pad" style="margin-top: 28px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: baseline"><p class="tc-h" style="font-size: 13px">{{ b.sel.head }} · explaining {{ tgtLabel }}</p><p class="small">Predicted {{ tgtLabel }} <b style="color: var(--red); font-size: 18px">{{ b.sel.score }}</b></p></div>
+<p class="kicker" style="margin-top: 18px; color: var(--ink2)">B3 · Marked-up transcript</p>
+<p class="mk" onMouseLeave="{{ hideTip }}"><sc-for list="{{ b.toks }}" as="t">{{ t.sp }}<span class="tk" style="background: {{ t.bg }}; box-shadow: inset 0 -2px 0 {{ t.ul }}" onMouseEnter="{{ t.enter }}">{{ t.t }}</span></sc-for></p>
+<div class="legend" style="margin-top: 6px"><span><span class="ldot" style="background: {{ b.upC }}; border-radius: 3px"></span>{{ b.upL }}</span><span><span class="ldot" style="background: {{ b.dnC }}; border-radius: 3px"></span>{{ b.dnL }}</span><span>tint strength = size of contribution</span></div>
+</div>
+
+<div class="grid2" style="margin-top: 24px">
+<div class="card pad">
+<p class="kicker" style="color: var(--ink2)">B2 · Exact-contribution ledger</p>
+<p class="small" style="margin: 4px 0 12px">Because the student model is additive, the score is literally a sum. Read it like an account.</p>
+<sc-if value="{{ b.led.ok }}" hint-placeholder-val="{{ true }}">
+<div class="ledger">
+<div class="ic0">Intercept (average speech)</div><div class="r ic0">{{ b.led.ic }}</div>
+<sc-for list="{{ b.led.terms }}" as="t"><div><span class="serif" style="font-style: italic">{{ t.term }}</span></div><div class="r" style="color: {{ t.c }}">{{ t.val }}</div></sc-for>
+<div class="ic0">{{ b.led.restL }}</div><div class="r ic0">{{ b.led.rest }}</div>
+<div class="tt">= Predicted {{ tgtLabel }}</div><div class="tt r" style="color: var(--red)">{{ b.led.score }}</div>
+</div>
+<p class="small" style="margin-top: 10px">{{ b.led.check }}</p>
+</sc-if>
+<sc-if value="{{ b.led.na }}" hint-placeholder-val="{{ false }}"><div class="na">Exact terms not available.</div></sc-if>
+</div>
+<div class="card pad">
+<p class="kicker" style="color: var(--ink2)">B4 · Do the methods agree?</p>
+<p class="small" style="margin: 4px 0 12px">Top words by three methods. Gold ring = also in the exact top 3. {{ b.agree }}</p>
+<div class="grid3" style="gap: 12px">
+<sc-for list="{{ b.methods }}" as="m"><div class="mcol"><span class="tag">{{ m.name }}</span><sc-for list="{{ m.items }}" as="i"><span class="{{ i.cls }}" style="background: {{ i.bg }}"><span class="serif" style="font-style: italic">{{ i.term }}</span><span style="font-size: 12px; color: var(--ink2)">{{ i.val }}</span></span></sc-for><sc-if value="{{ m.empty }}"><span class="small">not available</span></sc-if></div></sc-for>
+</div>
+</div>
+</div>
+
+<div class="card pad" style="margin-top: 24px">
+<p class="kicker" style="color: var(--ink2)">B5 · SHAP waterfall</p>
+<p class="small" style="margin: 4px 0 14px">From the average prediction to this speech, one feature at a time.</p>
+<sc-if value="{{ b.wf.ok }}" hint-placeholder-val="{{ true }}">
+<div class="rows" style="gap: 4px">
+<div class="wf"><span class="wf-l">Average prediction</span><div class="track"><div class="zero" style="left: {{ b.wf.bp }}%; opacity: 1; border-left: 2px solid var(--ink)"></div></div><span class="val">{{ b.wf.base }}</span></div>
+<sc-for list="{{ b.wf.rows }}" as="r"><div class="wf"><span class="wf-l">{{ r.feature }}<span>{{ r.family }}</span></span><div class="track"><div class="bar grow" style="left: {{ r.l }}%; width: {{ r.w }}%; background: {{ r.c }}"></div></div><span class="val" style="color: {{ r.tc }}">{{ r.val }}</span></div></sc-for>
+<div class="wf" style="border-top: 2px solid var(--ink); padding-top: 6px"><b class="wf-l">This speech</b><div class="track"><div class="zero" style="left: {{ b.wf.fp }}%; opacity: 1; border-left: 3px solid var(--red)"></div></div><b class="val" style="color: var(--red)">{{ b.wf.final }}</b></div>
+</div>
+<div class="wf-q"><span class="kicker" style="color: var(--ink2)">Phrase analysed</span><p class="quote">“{{ b.sel.text }}”</p><p class="small">{{ b.sel.head }}</p></div>
+</sc-if>
+<sc-if value="{{ b.wf.na }}" hint-placeholder-val="{{ false }}"><div class="na">Waterfall not available.</div></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ b.na }}" hint-placeholder-val="{{ false }}"><div class="na">No example speeches in this build.</div></sc-if>
+</div>
+</section>
+
+<div class="divider" aria-hidden="true"><div class="mini"><sc-for list="{{ mini }}" as="d"><span style="left: {{ d.x }}%; top: {{ d.y }}%; background: {{ d.c }}; animation-delay: {{ d.d }}s"></span></sc-for></div></div>
+
+<!-- PART C -->
+<section id="robustness" class="part" aria-labelledby="pc">
+<div class="wrap part-in"><span class="part-l" aria-hidden="true">C</span><div style="flex: 1 1 auto"><p class="kicker">Part C · Robustness</p><h2 id="pc">Can these explanations be trusted?</h2><p class="sub">Fidelity, faithfulness and behavioural tests: the model and its explanations under stress.</p></div><svg class="part-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="ic" d="M12 3l7.5 3v6c0 4.6-3.1 7.7-7.5 9.2C7.6 19.7 4.5 16.6 4.5 12V6z"></path><path class="ic" d="M9 12.2l2.2 2.2L15.4 10"></path></svg></div>
+</section>
+
+<section id="c1" class="sec rv {{ rv.c1 }}" data-reveal="c1">
+<div class="wrap">
+<div class="head"><div><p class="kicker">C1 · Scorecard</p><h2>Robustness at a glance</h2><p class="sub">Every score runs from 0 to 1, and higher is better. Each card gives the formula and how to read it; green means reassuring, amber means read with care, red means a weakness.</p></div></div>
+<sc-if value="{{ c.gOk }}" hint-placeholder-val="{{ true }}">
+<div class="gauges">
+<sc-for list="{{ c.gauges }}" as="g" hint-placeholder-count="6"><div class="card gauge">
+<p style="font-weight: 700; font-size: 14px; min-height: 44px">{{ g.name }}</p>
+<svg class="gsvg" viewBox="0 0 120 70" role="img" aria-label="{{ g.aria }}"><title>{{ g.aria }}</title><path class="gbg" d="M12 62 A48 48 0 0 1 108 62" pathLength="100"></path><path class="gfg" d="M12 62 A48 48 0 0 1 108 62" pathLength="100" stroke="{{ g.c }}" style="stroke-dashoffset: {{ g.off }}"></path></svg>
+<div class="gnum">{{ g.score }}</div>
+<span class="{{ g.vcls }}">{{ g.verdict }}</span>
+<sc-if value="{{ g.formula }}"><p class="gform" title="Formula">{{ g.formula }}</p></sc-if>
+<sc-if value="{{ g.meaning }}"><p class="gmean">{{ g.meaning }}</p></sc-if>
+<details class="how"><summary>How it’s measured</summary><p>{{ g.detail }}</p></details>
+</div></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ c.gNa }}" hint-placeholder-val="{{ false }}"><div class="na">Robustness scores not available.</div></sc-if>
+
+<div class="grid2" style="margin-top: 24px">
+<div class="card pad">
+<h3 class="h3">Explanation faithfulness</h3>
+<p class="small" style="margin-bottom: 18px">Comprehensiveness: how much the score drops when each method’s top words are deleted ({{ c.bench.n }} texts). Higher = the explanation found what truly drives the score. Random deletion is the floor.</p>
+<sc-if value="{{ c.bench.ok }}" hint-placeholder-val="{{ true }}">
+<div class="vbars" role="img" aria-label="{{ c.bench.aria }}"><sc-for list="{{ c.bench.bars }}" as="v"><div class="vb"><span class="vb-v">{{ v.val }}</span><div class="vb-b growy" style="height: {{ v.h }}%; background: {{ v.c }}"></div></div></sc-for></div>
+<div class="vb-l"><sc-for list="{{ c.bench.bars }}" as="v"><span>{{ v.label }}</span></sc-for></div>
+<div class="pills" style="margin-top: 16px"><sc-for list="{{ c.bench.stats }}" as="s"><span class="pill">{{ s.label }} <b>{{ s.val }}</b></span></sc-for></div>
+</sc-if>
+<sc-if value="{{ c.bench.na }}" hint-placeholder-val="{{ false }}"><div class="na">Benchmark not available.</div></sc-if>
+</div>
+<div class="card pad">
+<h3 class="h3">Agreement with the teachers</h3>
+<p class="small" style="margin-bottom: 14px">Correlation between the calibrated student score and each upstream signal, {{ tgtLabel }}.</p>
+<sc-if value="{{ c.ag.ok }}" hint-placeholder-val="{{ true }}">
+<div class="rows" style="gap: 6px"><sc-for list="{{ c.ag.rows }}" as="r"><div class="fam-r"><span>{{ r.label }}</span><div class="track"><div class="bar grow" style="left: 0; width: {{ r.w }}; background: var(--ink)"></div></div><span class="val">{{ r.val }}</span></div></sc-for></div>
+</sc-if>
+<sc-if value="{{ c.ag.na }}" hint-placeholder-val="{{ false }}"><div class="na">Model agreement not available.</div></sc-if>
+</div>
+</div>
+
+<div class="card pad" style="margin-top: 24px">
+<div class="toolbar"><div><h3 class="h3">Behavioural tests (CheckList)</h3><p class="small">Minimal edits with a known expected effect. Expand a row to see the sentence pairs.</p></div><span class="legend"><span class="rate ok">≥ 80%</span><span class="rate mid">60–80%</span><span class="rate bad">&lt; 60%</span></span></div>
+<sc-if value="{{ c.ck.ok }}" hint-placeholder-val="{{ true }}">
+<div>
+<div class="ck" style="border-bottom: 2px solid var(--ink)"><div class="small" style="display: grid; grid-template-columns: minmax(0,1fr) 54px 84px 70px 90px 20px; gap: 12px; padding: 0 4px 8px; font-weight: 700"><span>Test</span><span class="hide-s">Lang</span><span class="hide-s">Expect</span><span class="hide-s">n</span><span>Pass rate</span><span></span></div></div>
+<sc-for list="{{ c.ck.rows }}" as="r" hint-placeholder-count="6"><details class="ck"><summary><span><b style="font-weight: 600">{{ r.test }}</b><span class="small" style="display: block">{{ r.target }} · mean Δ {{ r.delta }}</span></span><span class="tag hide-s">{{ r.lang }}</span><span class="small hide-s">{{ r.exp }}</span><span class="small hide-s">{{ r.n }}</span><span class="{{ r.cls }}">{{ r.rate }}</span><span class="chev" aria-hidden="true">›</span></summary><div class="pairs"><sc-for list="{{ r.ex }}" as="e"><div class="pair"><q>{{ e.before }}</q><span aria-hidden="true" style="color: var(--ink2)">→</span><q>{{ e.after }}</q><span class="small">Δ {{ e.d }}</span><b style="color: {{ e.c }}" aria-label="{{ e.aria }}">{{ e.mark }}</b></div></sc-for></div></details></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ c.ck.na }}" hint-placeholder-val="{{ false }}"><div class="na">CheckList results not available.</div></sc-if>
+</div>
+</div>
+</section>
+
+<!-- PART D -->
+<section id="fairness" class="part" aria-labelledby="pd">
+<div class="wrap part-in"><span class="part-l" aria-hidden="true">D</span><div style="flex: 1 1 auto"><p class="kicker">Part D · Fairness</p><h2 id="pd">Does the model treat groups of speakers alike?</h2><p class="sub">Without ground-truth emotion labels, we audit what can be audited: flag rates by group (demographic parity) and counterfactual swaps.</p></div><svg class="part-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="ic" d="M12 4v16M7 20h10M4.5 7.5h15"></path><path class="ic" d="M4.5 7.5L2 13a2.6 2.6 0 0 0 5 0z"></path><path class="ic" d="M19.5 7.5L17 13a2.6 2.6 0 0 0 5 0z"></path></svg></div>
+</section>
+
+<section id="d1" class="sec rv {{ rv.d1 }}" data-reveal="d1">
+<div class="wrap">
+<sc-if value="{{ d.ok }}" hint-placeholder-val="{{ true }}">
+<p class="sub" style="margin: 0 0 20px">Flags: strongly negative = valence below {{ d.tv }}; highly aroused = arousal above {{ d.ta }}. A parity ratio under 0.800 (the “four-fifths rule”) is highlighted.</p>
+<div class="rows" style="gap: 24px">
+<sc-for list="{{ d.comps }}" as="cmp" hint-placeholder-count="3"><div class="card pad">
+<h3 class="h3">{{ cmp.title }}</h3>
+<div class="scroll" style="margin-top: 12px"><div class="tbl" role="table" aria-label="{{ cmp.title }}" style="grid-template-columns: {{ cmp.cols }}"><sc-for list="{{ cmp.head }}" as="h"><div class="{{ h.cls }}" role="columnheader">{{ h.t }}</div></sc-for><sc-for list="{{ cmp.cells }}" as="x"><div class="{{ x.cls }}" role="cell">{{ x.t }}</div></sc-for></div></div>
+<div class="met"><sc-for list="{{ cmp.mets }}" as="m"><div class="metc"><h4>{{ m.name }}</h4><div class="rowkv" style="font-size: 13px"><span>Parity difference</span><b>{{ m.diff }}</b></div><div class="rowkv" style="font-size: 13px"><span>Parity ratio</span><b>{{ m.ratio }}</b></div><div class="rowkv" style="font-size: 13px; border-bottom: 0"><span>95% CI (first − second)</span><b>{{ m.ci }}</b></div><span class="{{ m.fcls }}">{{ m.flag }}</span></div></sc-for></div>
+</div></sc-for>
+</div>
+<div class="grid2" style="margin-top: 24px">
+<div class="card pad">
+<h3 class="h3">Gender-swap counterfactual</h3>
+<p class="small" style="margin-bottom: 14px">We swap gendered words (Madame ↔ Monsieur, she ↔ he) and re-score. A fair model barely moves.</p>
+<sc-for list="{{ d.swaps }}" as="s"><div style="padding: 12px 0; border-top: 1px solid var(--line)"><div style="display: flex; justify-content: space-between; gap: 8px"><span class="tag">{{ s.lang }}</span><span class="small">{{ s.n }} texts</span></div><div class="rowkv" style="font-size: 13px"><span>Mean Δ valence (masc − fem)</span><b>{{ s.dv }}</b></div><div class="rowkv" style="font-size: 13px"><span>Texts with |Δ| &gt; 0.01</span><b>{{ s.sv }}</b></div><div class="rowkv" style="font-size: 13px"><span>Mean Δ arousal (masc − fem)</span><b>{{ s.da }}</b></div><div class="pair" style="margin-top: 10px; grid-template-columns: minmax(0,1fr)"><span class="small">Largest change (Δ valence {{ s.ld }})</span><q>{{ s.lb }}</q><q>{{ s.la }}</q></div></div></sc-for>
+<sc-if value="{{ d.swapNa }}" hint-placeholder-val="{{ false }}"><div class="na">Not available.</div></sc-if>
+</div>
+<div class="card pad">
+<h3 class="h3">Not computable without labels</h3>
+<p class="small" style="margin-bottom: 14px">Some standard fairness metrics need the true emotion of each speech, which an unsupervised model does not have. We say so rather than approximate them.</p>
+<sc-for list="{{ d.np }}" as="x"><div class="rowkv"><b style="font-weight: 600">{{ x.metric }}</b><span class="small" style="text-align: right">{{ x.why }}</span></div></sc-for>
+<sc-if value="{{ d.npNa }}" hint-placeholder-val="{{ false }}"><p class="small">n/a</p></sc-if>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ d.na }}" hint-placeholder-val="{{ false }}"><div class="na">Fairness audit not available.</div></sc-if>
+</div>
+</section>
+
+<!-- PART E -->
+<section id="method" class="part" aria-labelledby="pe">
+<div class="wrap part-in"><span class="part-l" aria-hidden="true">E</span><div style="flex: 1 1 auto"><p class="kicker">Part E · Method, limits and use</p><h2 id="pe">How it works, where it breaks, who it serves</h2></div><svg class="part-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="ic" d="M6 3h9l4 4v14H6z"></path><path class="ic" d="M14 3v5h5M9 13h7M9 17h5"></path></svg></div>
+</section>
+
+<section id="e1" class="sec rv {{ rv.e1 }}" data-reveal="e1">
+<div class="wrap">
+<div class="card pad">
+<h3 class="h3">Pipeline</h3>
+<p class="small" style="margin-bottom: 18px">No human labels: several teachers vote, a transparent student learns their consensus, and every score can be traced back to words.</p>
+<div class="pipe">
+<div class="pstep"><i>01</i><b>Teachers</b><span>Emotion lexicons (NRC VAD), a sentiment model and a zero-shot LLM score a sample of speeches.</span></div>
+<div class="parr" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24"><path class="ic" d="M4 12h15M14 6l6 6-6 6"></path></svg></div>
+<div class="pstep"><i>02</i><b>Combination</b><span>Teacher scores are standardised and combined into one consensus target per speech.</span></div>
+<div class="parr" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24"><path class="ic" d="M4 12h15M14 6l6 6-6 6"></path></svg></div>
+<div class="pstep"><i>03</i><b>Student</b><span>An additive model on interpretable features (words, rhetoric, structure) learns the consensus.</span></div>
+<div class="parr" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24"><path class="ic" d="M4 12h15M14 6l6 6-6 6"></path></svg></div>
+<div class="pstep"><i>04</i><b>Calibration</b><span>Scores are mapped to 0–1 and aligned across chambers on a shared probe set.</span></div>
+<div class="parr" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24"><path class="ic" d="M4 12h15M14 6l6 6-6 6"></path></svg></div>
+<div class="pstep" style="border-color: var(--gold); box-shadow: 0 0 0 3px var(--glow)"><i>05</i><b>Explanation</b><span>Exact terms, SHAP, LIME, occlusion and word shifts, then tested for faithfulness and fairness.</span></div>
+</div>
+</div>
+
+<div class="card pad" style="margin-top: 24px">
+<h3 class="h3">Explainability methods at a glance</h3>
+<div class="scroll" style="margin-top: 12px">
+<div class="tbl" role="table" aria-label="XAI methods recap" style="grid-template-columns: minmax(150px,1.1fr) 90px 100px minmax(240px,2.4fr)">
+<div class="th" role="columnheader">Method</div><div class="th" role="columnheader">Scope</div><div class="th" role="columnheader">Type</div><div class="th" role="columnheader">Caveat</div>
+<div role="cell"><b>Coefficients</b></div><div role="cell">Global</div><div role="cell">Intrinsic</div><div role="cell">Exact only for the student; correlated words share credit.</div>
+<div role="cell"><b>Exact terms</b></div><div role="cell">Local</div><div role="cell">Intrinsic</div><div role="cell">Sums to the score by construction; says nothing about the teachers.</div>
+<div role="cell"><b>SHAP</b></div><div role="cell">Both</div><div role="cell">Post-hoc</div><div role="cell">Depends on the background sample; interactions are averaged away.</div>
+<div role="cell"><b>LIME</b></div><div role="cell">Local</div><div role="cell">Post-hoc</div><div role="cell">Random perturbations: results vary run to run (see stability).</div>
+<div role="cell"><b>Occlusion</b></div><div role="cell">Local</div><div role="cell">Post-hoc</div><div role="cell">Deleting a word can create unnatural text.</div>
+<div role="cell"><b>Word shifts</b></div><div role="cell">Global</div><div role="cell">Intrinsic</div><div role="cell">Explains change in the model, not in reality; transcript formats shift too.</div>
+<div role="cell"><b>CheckList tests</b></div><div role="cell">Global</div><div role="cell">Behavioural</div><div role="cell">Hand-written templates cover only the phenomena we thought of.</div>
+<div role="cell"><b>Fairness metrics</b></div><div role="cell">Global</div><div role="cell">Audit</div><div role="cell">Without labels, only parity and counterfactual checks are possible.</div>
+</div>
+</div>
+</div>
+
+<div class="grid2" style="margin-top: 24px">
+<div class="card pad">
+<h3 class="h3">Limits</h3>
+<ul class="lim small">
+<li>Emotion is inferred from transcripts, which are edited records: tone of voice, heckling and gestures are lost or normalised.</li>
+<li>Transcript conventions change (e.g. the Assemblée format change in 2017); some “trends” are editorial.</li>
+<li>Teachers carry their own cultural and linguistic biases; French and English scores are aligned, not identical.</li>
+<li>Scores describe language, not sincerity, and never the character of a speaker.</li>
+<li>Recent years are partial; their confidence bands are wider.</li>
+</ul>
+</div>
+<div class="card pad">
+<h3 class="h3">Who it’s for</h3>
+<div class="rows" style="gap: 10px; margin-top: 8px">
+<div class="rowkv"><b>Journalists</b><span class="small" style="text-align: right">Check claims that debate is “more heated than ever”.</span></div>
+<div class="rowkv"><b>Parliamentary staff</b><span class="small" style="text-align: right">Monitor the tone of proceedings over a session.</span></div>
+<div class="rowkv"><b>Researchers</b><span class="small" style="text-align: right">A transparent, testable measure to build on.</span></div>
+<div class="rowkv" style="border-bottom: 0"><b>Citizens</b><span class="small" style="text-align: right">See how their representatives speak, and why the model says so.</span></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+
+<footer class="foot">
+<div class="wrap" style="display: grid; gap: 28px">
+<div class="card pad" style="border-color: var(--gold)"><p style="font-family: var(--serif); font-size: 20px; color: var(--ink)">{{ disclaimer }}</p><p class="small" style="margin-top: 6px">No speaker names are displayed; examples show parliament and year only.</p></div>
+<div class="grid2">
+<div>
+<h3>Licence</h3>
+<p>The present code is developed during a contest called « HI!CKATHON » organized at the request of HEC Paris and Institut Polytechnique de Paris, in the context of the Hi ! PARIS Center. Released under the GNU Lesser General Public License v3.0 (LGPL-3.0).</p>
+<p style="margin-top: 10px">Model {{ hero.model }} · data generated {{ hero.generated }}</p>
+</div>
+<div>
+<h3>References</h3>
+<ol class="refs">
+<li>Russell, J. A. (1980). A circumplex model of affect. <i>Journal of Personality and Social Psychology</i>, 39(6).</li>
+<li>Mohammad, S. (2018). Obtaining reliable human ratings of valence, arousal, and dominance for 20,000 English words. ACL.</li>
+<li>Lundberg, S. &amp; Lee, S.-I. (2017). A unified approach to interpreting model predictions (SHAP). NeurIPS.</li>
+<li>Ribeiro, M. T., Singh, S. &amp; Guestrin, C. (2016). “Why should I trust you?” (LIME). KDD.</li>
+<li>Ribeiro, M. T. et al. (2020). Beyond accuracy: behavioral testing of NLP models with CheckList. ACL.</li>
+<li>DeYoung, J. et al. (2020). ERASER: a benchmark to evaluate rationalized NLP models. ACL.</li>
+<li>Gallagher, R. J. et al. (2021). Generalized word shift graphs. <i>EPJ Data Science</i>.</li>
+<li>Algan, Y. et al., emotional register in the Assemblée nationale, 2007–2022 (as cited in the challenge brief).</li>
+</ol>
+</div>
+</div>
+</div>
+</footer>
+
+<sc-if value="{{ tip.show }}" hint-placeholder-val="{{ false }}">
+<div class="tip" role="tooltip" style="left: {{ tip.left }}px; top: {{ tip.top }}px">
+<div class="tip-t">{{ tip.title }}</div>
+<div class="tip-s">{{ tip.sub }}</div>
+<sc-for list="{{ tip.rows }}" as="r"><div class="tip-r"><span class="ldot" style="background: {{ r.c }}; margin: 0"></span><span>{{ r.label }}</span><b>{{ r.value }}</b></div></sc-for>
+</div>
+</sc-if>
+</div>
+</template>
+<script>window.SITE_DATA = /*__SITE_DATA__*/null;</script>
+<script>
+/* The present code is developed during a contest called « HI!CKATHON » organized at the request of HEC Paris and
+   Institut Polytechnique de Paris, in the context of the Hi ! PARIS Center. License: LGPL-3.0
+
+   Mini-moteur de rendu (remplace le « support.js » de l'outil de design, non fourni).
+   Interprète le gabarit <template id="dc-tpl"> :
+   - {{ chemin }} : recherche pointée dans les valeurs de renderVals() (et les variables de boucle), jamais une expression ;
+   - <sc-for list="{{ xs }}" as="x"> : répète ses enfants ; <sc-if value="{{ cond }}"> : rendu conditionnel ;
+   - onClick / onMouseEnter / onMouseLeave / onMouseMove / onFocus / onBlur / onChange="{{ fn }}" : gestionnaires ;
+   - ref="{{ fn }}" : appelé avec l'élément réel après rendu.
+   Chaque setState() programme UN rendu par image (requestAnimationFrame) ; le nouvel arbre est fusionné dans le DOM
+   existant (« morph ») pour garder le focus, le défilement et les animations CSS. */
+(function () {
+  "use strict";
+  var EXPR = /\{\{\s*([\w.$]+)\s*\}\}/g, ONE = /^\{\{\s*([\w.$]+)\s*\}\}$/;
+
+  function lookup(path, scopes) {
+    var parts = path.split("."), head = parts[0], obj;
+    for (var i = scopes.length - 1; i >= 0; i--) { if (scopes[i] && Object.prototype.hasOwnProperty.call(scopes[i], head)) { obj = scopes[i][head]; break; } }
+    for (var j = 1; j < parts.length && obj != null; j++) obj = obj[parts[j]];
+    return obj;
+  }
+  function interp(str, scopes) {
+    return str.replace(EXPR, function (_, p) { var v = lookup(p, scopes); return v == null || v === false ? "" : String(v); });
+  }
+  function on(el, type, fn) {
+    el.__dch = el.__dch || {}; el.__dcl = el.__dcl || {};
+    el.__dch[type] = fn;
+    if (!el.__dcl[type]) {
+      el.__dcl[type] = true;
+      el.addEventListener(type, function (e) { var h = el.__dch && el.__dch[type]; if (typeof h === "function") h(e); });
+    }
+  }
+  var EVENT_MAP = { change: ["input", "change"] };
+
+  function build(src, out, scopes, refs) {
+    for (var c = src.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === 3) { out.appendChild(document.createTextNode(c.data.indexOf("{{") >= 0 ? interp(c.data, scopes) : c.data)); continue; }
+      if (c.nodeType !== 1) continue;
+      var tag = c.localName;
+      if (tag === "sc-for") {
+        var m = ONE.exec(c.getAttribute("list") || ""), list = m ? lookup(m[1], scopes) : null, as = c.getAttribute("as") || "item";
+        if (list && list.length) for (var i = 0; i < list.length; i++) { var sc = {}; sc[as] = list[i]; build(c, out, scopes.concat([sc]), refs); }
+        continue;
+      }
+      if (tag === "sc-if") {
+        var mv = ONE.exec(c.getAttribute("value") || ""), val = mv ? lookup(mv[1], scopes) : c.getAttribute("value");
+        if (val && !(Array.isArray(val) && !val.length)) build(c, out, scopes, refs);
+        continue;
+      }
+      var el = c.namespaceURI === "http://www.w3.org/1999/xhtml" ? document.createElement(tag) : document.createElementNS(c.namespaceURI, tag);
+      for (var a = 0; a < c.attributes.length; a++) {
+        var at = c.attributes[a], name = at.name, v = at.value;
+        if (name.indexOf("hint-") === 0) continue;
+        var one = ONE.exec(v);
+        if (one) {
+          var raw = lookup(one[1], scopes);
+          if (name.indexOf("on") === 0 && name.length > 2) {
+            var t = name.slice(2).toLowerCase(), types = EVENT_MAP[t] || [t];
+            if (typeof raw === "function") types.forEach(function (tp) { on(el, tp, raw); });
+            continue;
+          }
+          if (name === "ref") { if (typeof raw === "function") { var id = refs.length; refs.push(raw); el.setAttribute("data-dcref", id); } continue; }
+          if (raw == null || raw === false) continue;
+          el.setAttribute(name, raw === true ? "" : String(raw));
+        } else if (v.indexOf("{{") >= 0) {
+          el.setAttribute(name, interp(v, scopes));
+        } else {
+          el.setAttribute(name, v);
+        }
+      }
+      build(c, el, scopes, refs);
+      out.appendChild(el);
+    }
+  }
+
+  function syncAttrs(l, n) {
+    var i, a;
+    for (i = l.attributes.length - 1; i >= 0; i--) { a = l.attributes[i].name; if (!n.hasAttribute(a)) l.removeAttribute(a); }
+    for (i = 0; i < n.attributes.length; i++) { a = n.attributes[i]; if (l.getAttribute(a.name) !== a.value) l.setAttribute(a.name, a.value); }
+    if (l.localName === "input" && n.hasAttribute("value") && document.activeElement !== l && l.value !== n.getAttribute("value")) l.value = n.getAttribute("value");
+  }
+  function syncHandlers(l, n) {
+    var want = n.__dch || {}, k;
+    if (l.__dch) for (k in l.__dch) if (!(k in want)) l.__dch[k] = null;
+    for (k in want) on(l, k, want[k]);
+  }
+  function morph(live, next) {
+    var ln = Array.prototype.slice.call(live.childNodes), nn = Array.prototype.slice.call(next.childNodes), i;
+    for (i = 0; i < nn.length; i++) {
+      var n = nn[i], l = ln[i];
+      if (!l) { live.appendChild(n); continue; }
+      if (l.nodeType !== n.nodeType || (l.nodeType === 1 && (l.localName !== n.localName || l.namespaceURI !== n.namespaceURI))) { live.replaceChild(n, l); continue; }
+      if (l.nodeType === 3) { if (l.data !== n.data) l.data = n.data; continue; }
+      if (l.nodeType === 1) { syncAttrs(l, n); syncHandlers(l, n); morph(l, n); }
+    }
+    for (i = nn.length; i < ln.length; i++) live.removeChild(ln[i]);
+  }
+
+  var DC = { comp: null, root: null, tpl: null, pending: false, mounted: false };
+  DC.render = function () {
+    var vals = DC.comp.renderVals(), refs = [], frag = document.createDocumentFragment();
+    build(DC.tpl.content, frag, [vals], refs);
+    morph(DC.root, frag);
+    refs.forEach(function (fn, i) { var el = DC.root.querySelector('[data-dcref="' + i + '"]'); if (el) fn(el); });
+    if (!DC.mounted) { DC.mounted = true; if (DC.comp.componentDidMount) DC.comp.componentDidMount(); }
+  };
+  DC.schedule = function () {
+    if (DC.pending || !DC.mounted) return;
+    DC.pending = true;
+    requestAnimationFrame(function () { DC.pending = false; DC.render(); });
+  };
+
+  window.DCLogic = function DCLogic(props) { this.props = props || {}; this.state = {}; };
+  window.DCLogic.prototype.setState = function (u) {
+    var p = typeof u === "function" ? u(this.state) : u;
+    if (!p) return;
+    this.state = Object.assign({}, this.state, p);
+    DC.schedule();
+  };
+  window.DCMount = function (Comp, rootSel, tplSel) {
+    var params = new URLSearchParams(location.search), pal = params.get("palette") || (location.hash.match(/palette=(\w+)/) || [])[1];
+    DC.root = document.querySelector(rootSel); DC.tpl = document.querySelector(tplSel);
+    DC.comp = new Comp({ palette: pal || "hemicycle" });
+    DC.render();
+  };
+})();
+
+</script>
+<script>
+
+/* Data contract: the build replaces the literal below with the JSON payload. */
+const INJECTED = (typeof window !== 'undefined' && window.SITE_DATA) || null; /* injecté par scripts/build_site.py */
+
+const ORDER = ['assemblee', 'senat', 'commons', 'congress'];
+const SRC_NAME = { assemblee: ['Assemblée nationale', 'Assemblée', 'fr'], senat: ['Sénat', 'Sénat', 'fr'], commons: ['UK House of Commons', 'Commons', 'en'], congress: ['US Congress', 'Congress', 'en'] };
+const TOPIC = { climat_energie: 'Climate & energy', economie_emploi: 'Economy & jobs', europe_souverainete: 'Europe & sovereignty', finances_publiques: 'Public finances', immigration_asile: 'Immigration & asylum', institutions_democratie: 'Institutions & democracy', international_defense: 'International & defence', numerique_ia_info: 'Digital, AI & media', retraites_social: 'Pensions & social', sante_crise_sanitaire: 'Health & pandemic' };
+const THEMES = {
+  hemicycle: { par: { assemblee: '#2F5DA8', senat: '#7A4BA0', commons: '#1D8A7A', congress: '#D9822B' }, neg: '#C0392B', neu: '#EDE7DA', pos: '#178A86', a0: '#2B6CB0', a1: '#F4F1EA', a2: '#D9480F', calm: '#4F6D8F', ink: '#14213D', card: '#FFFFFF', flo: '#1E88E5', fmid: '#9C6ADE', fhi: '#E91E63', fam: ['#1F77B4', '#D62728', '#2CA02C', '#FF7F0E', '#9467BD', '#17BECF', '#8C564B', '#E377C2', '#BCBD22', '#14213D', '#8A8F98', '#F2C40F', '#66C2A5', '#A6761D'], qa: 0.05 },
+  night: { par: { assemblee: '#4A79C6', senat: '#9466BD', commons: '#2BA897', congress: '#F09A42' }, neg: '#E0594B', neu: '#3A4256', pos: '#2FB3AE', a0: '#4A8FE0', a1: '#3A4256', a2: '#FF7A3D', calm: '#7F9CD6', ink: '#E8ECF5', card: '#171E2E', flo: '#42A5F5', fmid: '#B388FF', fhi: '#FF4081', fam: ['#4FA3E0', '#FF5C5C', '#4CD07D', '#FFA94D', '#B98CF0', '#3DD6E0', '#C9A27E', '#F48FB1', '#D4D64A', '#E8ECF5', '#8A93A6', '#FFE066', '#7FE0C2', '#D9A55B'], qa: 0.08 },
+  print: { par: { assemblee: '#0072B2', senat: '#CC79A7', commons: '#009E73', congress: '#E69F00' }, neg: '#C0392B', neu: '#EDE7DA', pos: '#178A86', a0: '#0072B2', a1: '#F2F2F2', a2: '#D55E00', calm: '#4F6D8F', ink: '#111827', card: '#FFFFFF', flo: '#0072B2', fmid: '#9C6ADE', fhi: '#CC0066', fam: ['#0072B2', '#D55E00', '#009E73', '#E69F00', '#CC79A7', '#56B4E9', '#000000', '#999999', '#F0E442', '#7B3294', '#A6611A', '#1B7837', '#C51B7D', '#5E3C99'], qa: 0.035 }
+};
+
+function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+function hx(h) { h = String(h || '#000000').replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) || 0); }
+function mix(a, b, t) { const A = hx(a), B = hx(b); t = clamp(t, 0, 1); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
+function rgba(h, a) { const c = hx(h); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+function lum(h) { const c = hx(h).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+function onC(h) { return lum(h) > 0.33 ? '#14213D' : '#FFFFFF'; }
+function minus(s) { return String(s).replace('-', '−'); }
+const f3 = v => (v == null || isNaN(v)) ? 'n/a' : minus(Number(v).toFixed(3));
+const s3 = v => (v == null || isNaN(v)) ? 'n/a' : (v < 0 ? '−' : '+') + Math.abs(v).toFixed(3);
+const s4 = v => (v == null || isNaN(v)) ? 'n/a' : (v < 0 ? '−' : '+') + Math.abs(v).toFixed(4);
+const fI = v => (v == null || isNaN(v)) ? 'n/a' : Math.round(v).toLocaleString('en-GB');
+const pc = v => (v == null || isNaN(v)) ? 'n/a' : (v * 100).toFixed(1) + '%';
+function canon(k) {
+  const s = String(k || '').toLowerCase();
+  if (s.indexOf('assembl') >= 0 || s === 'an') return 'assemblee';
+  if (s.indexOf('congress') >= 0 || s.indexOf('us_') === 0 || s === 'us' || s.indexOf('house_of_rep') >= 0) return 'congress';
+  if (s.indexOf('senat') >= 0 || s.indexOf('sénat') >= 0) return 'senat';
+  if (s.indexOf('common') >= 0 || s.indexOf('uk') === 0) return 'commons';
+  return s;
+}
+function nm(k) { const c = canon(k); return SRC_NAME[c] || [String(k), String(k), 'en']; }
+function pick(obj, s) { if (!obj) return undefined; if (obj[s] != null) return obj[s]; const k = Object.keys(obj).find(x => canon(x) === s); return k == null ? undefined : obj[k]; }
+function P(pts) { return pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' '); }
+function ticks(lo, hi, n) { const span = hi - lo || 1; const raw = span / n; const mag = Math.pow(10, Math.floor(Math.log10(raw))); const st = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw) || raw; const out = []; for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) out.push(Math.round(v / st) * st); return { list: out, step: st }; }
+function dec(step) { return step >= 1 ? 0 : Math.min(4, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9))); }
+function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ---------- realistic placeholder data, following the contract ---------- */
+function makeDemo() {
+  const R = rng(20261128);
+  const N = () => { let u = 0; while (!u) u = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * R()); };
+  const r3 = x => Math.round(x * 1000) / 1000, r4 = x => Math.round(x * 10000) / 10000;
+  const fams = ['Vocabulary: emotion lexicon (NRC)', 'Vocabulary: sentiment lexicon', 'Rhetoric: punctuation & emphasis', 'Rhetoric: negation & questions', 'Discourse: politeness & address', 'Structure: length & complexity', 'Context: topic mix'];
+  const start = { assemblee: 1988, senat: 1996, commons: 1988, congress: 1994 };
+  const vb = { assemblee: 0.535, senat: 0.562, commons: 0.518, congress: 0.502 };
+  const ab = { assemblee: 0.432, senat: 0.401, commons: 0.468, congress: 0.489 };
+  const pulse = [];
+  ORDER.forEach((s, i) => {
+    for (let y = start[s]; y <= 2026; y++) {
+      const t = y - 1988;
+      let v = vb[s] + 0.008 * Math.sin(t / 5 + i) + N() * 0.003;
+      let a = ab[s] + 0.006 * Math.cos(t / 7 + i) + N() * 0.003;
+      if (s === 'assemblee') { if (y >= 2007) a += 0.0028 * (Math.min(y, 2022) - 2007); if (y >= 2017) v -= 0.0022 * (y - 2016); }
+      if (s === 'commons' && y >= 2016 && y <= 2020) { a += 0.012; v -= 0.01; }
+      if (s === 'congress') { a += 0.0011 * t; v -= 0.0006 * t; }
+      if (y === 2020) a += 0.006;
+      const n = Math.round((1400 + R() * 3600) * (y === 2026 ? 0.25 : 1));
+      const h = 1.96 * 0.11 / Math.sqrt(n);
+      pulse.push({ source: s, year: y, valence: r3(v), arousal: r3(a), n: n, v_ci: [r3(v - h), r3(v + h)], a_ci: [r3(a - h * 0.8), r3(a + h * 0.8)] });
+    }
+  });
+  const pv = {}; pulse.forEach(p => { pv[p.source + '|' + p.year] = p; });
+  const annotations = [
+    { year: 1997, label: 'UK general election: change of government', source: 'commons' },
+    { year: 2007, label: 'French presidential & legislative elections', source: 'assemblee' },
+    { year: 2008, label: 'Global financial crisis', source: null },
+    { year: 2016, label: 'EU referendum (Brexit)', source: 'commons' },
+    { year: 2017, label: 'Assemblée transcript format change (Sep)', source: 'assemblee' },
+    { year: 2020, label: 'COVID-19: remote & hybrid sittings', source: null },
+    { year: 2022, label: 'ChatGPT released (Nov)', source: null }
+  ];
+  const C = {
+    valence: { intercept: 0.55,
+      fr: { positive: [['merci', 0.21], ['félicite', 0.18], ['salue', 0.16], ['remercie', 0.15], ['excellent', 0.14], ['progrès', 0.12], ['réussite', 0.11], ['ensemble', 0.09], ['confiance', 0.08], ['espoir', 0.08]],
+        negative: [['honteux', -0.30], ['scandale', -0.27], ['mépris', -0.25], ['inacceptable', -0.22], ['catastrophe', -0.20], ['mensonge', -0.19], ['échec', -0.17], ['colère', -0.15], ['injustice', -0.14], ['menace', -0.12]],
+        markers: [['madame', 0.010], ['monsieur', 0.008], ['collègues', 0.012], ['ministre', -0.004], ['rapporteur', 0.006]] },
+      en: { positive: [['thank', 0.20], ['welcome', 0.17], ['congratulate', 0.16], ['pleased', 0.14], ['delighted', 0.13], ['proud', 0.11], ['progress', 0.10], ['support', 0.08], ['success', 0.08], ['hope', 0.07]],
+        negative: [['disgrace', -0.29], ['shameful', -0.27], ['betrayal', -0.23], ['chaos', -0.21], ['failure', -0.19], ['crisis', -0.16], ['scandal', -0.16], ['outrageous', -0.15], ['threat', -0.12], ['lies', -0.12]],
+        markers: [['gentleman', 0.009], ['lady', 0.011], ['honourable', 0.013], ['colleague', 0.006], ['member', -0.003]] } },
+    arousal: { intercept: 0.45,
+      fr: { positive: [['scandale', 0.28], ['honteux', 0.25], ['inacceptable', 0.22], ['colère', 0.21], ['urgence', 0.19], ['catastrophe', 0.18], ['jamais', 0.14], ['enfin', 0.12], ['bravo', 0.11], ['incroyable', 0.10]],
+        negative: [['rapport', -0.08], ['article', -0.07], ['amendement', -0.07], ['commission', -0.06], ['alinéa', -0.06], ['précise', -0.05], ['technique', -0.05], ['procédure', -0.04], ['conformément', -0.04], ['rédactionnel', -0.04]],
+        markers: [['madame', 0.004], ['monsieur', 0.005], ['collègues', -0.003], ['ministre', 0.006], ['rapporteur', -0.008]] },
+      en: { positive: [['outrageous', 0.27], ['disgrace', 0.25], ['shameful', 0.24], ['chaos', 0.21], ['urgent', 0.19], ['betrayal', 0.18], ['never', 0.14], ['absolutely', 0.13], ['fantastic', 0.10], ['crisis', 0.10]],
+        negative: [['clause', -0.08], ['amendment', -0.07], ['committee', -0.06], ['schedule', -0.06], ['subsection', -0.05], ['consideration', -0.05], ['procedure', -0.04], ['technical', -0.04], ['accordance', -0.04], ['motion', -0.04]],
+        markers: [['gentleman', 0.005], ['lady', 0.004], ['honourable', -0.002], ['colleague', -0.004], ['member', 0.003]] } }
+  };
+  const EXTRA = {
+    valence: { fr: { pire: -0.18, qualité: 0.10, travail: 0.03, digne: 0.06, injuste: -0.16, brutale: -0.14, faux: -0.15, hommage: 0.09, opportunités: 0.10, '!': -0.03 },
+      en: { remarkable: 0.12, historic: 0.03, together: 0.06, cruel: -0.17, broken: -0.14, tribute: 0.10, extraordinary: 0.11, reckless: -0.16, dignity: 0.08, attacked: -0.15, '!': -0.03 } },
+    arousal: { fr: { '!': 0.12, '?': 0.05, pire: 0.10, mépris: 0.14, injuste: 0.12, brutale: 0.15, faux: 0.10 },
+      en: { '!': 0.12, '?': 0.05, shameful: 0.24, cruel: 0.14, historic: 0.06, attacked: 0.16, broken: 0.10 } }
+  };
+  const L = {};
+  ['valence', 'arousal'].forEach(t => { L[t] = {}; ['fr', 'en'].forEach(l => { const o = {}; const c = C[t][l]; [].concat(c.positive, c.negative, c.markers).forEach(p => { o[p[0]] = p[1]; }); L[t][l] = Object.assign(o, EXTRA[t][l]); }); });
+  const tok = s => s.match(/[A-Za-zÀ-ÖØ-öø-ÿœŒ0-9’'-]+|[!?;:,.«»]/g) || [];
+  const scoreText = (text, lang, t) => {
+    const lx = L[t][lang];
+    const ws = tok(text).map(w => { const k = w.toLowerCase().replace(/^(l|d|qu|n|s|c|j)['’]/, ''); const v = lx[k]; return [w, v != null ? v : r4(N() * 0.003)]; });
+    const ic = C[t].intercept + (lang === 'en' ? 0.01 : 0);
+    return { ws: ws, ic: ic, score: ic + ws.reduce((a, b) => a + b[1], 0) };
+  };
+  const families = {}, beeswarm = {}, dependence = {};
+  const imp = { valence: [0.051, 0.038, 0.017, 0.022, 0.012, 0.009, 0.014], arousal: [0.044, 0.019, 0.041, 0.026, 0.008, 0.015, 0.012] };
+  const feats = { valence: [['nrc_V_mean', 0, 1], ['senti_pos_ratio', 1, 1], ['senti_neg_ratio', 1, -1], ['negation_rate', 3, -1], ['exclam_rate', 2, -1], ['polite_markers', 4, 1], ['log_length', 5, 1]],
+    arousal: [['nrc_A_mean', 0, 1], ['exclam_rate', 2, 1], ['question_rate', 3, 1], ['caps_rate', 2, 1], ['senti_neg_ratio', 1, 1], ['log_length', 5, -1], ['polite_markers', 4, -1]] };
+  ['valence', 'arousal'].forEach(t => {
+    families[t] = fams.map((f, i) => { const bs = {}; ORDER.forEach(s => { bs[s] = r4(imp[t][i] * (0.7 + R() * 0.6)); }); return { family: f, importance: imp[t][i], by_source: bs }; });
+    beeswarm[t] = feats[t].map(ft => { const im = r4(imp[t][ft[1]] * (0.6 + R() * 0.5)); const pts = []; for (let k = 0; k < 80; k++) { const fv = R(); pts.push([r4(ft[2] * (Math.pow(fv, 1.4) - 0.4) * im * 2.6 + N() * im * 0.25), r3(fv)]); } return { feature: ft[0], family: fams[ft[1]], importance: im, points: pts }; }).sort((a, b) => b.importance - a.importance);
+    dependence[t] = beeswarm[t].map(b => { const ft = feats[t].find(x => x[0] === b.feature); const x = [], y = [], lo = [], hi = [], n = []; for (let k = 0; k < 12; k++) { const xv = 0.04 + k * (0.92 / 11); const yv = ft[2] * (Math.pow(xv, 1.4) - 0.4) * b.importance * 2.6; const w = 0.003 + 0.012 * Math.abs(xv - 0.4); x.push(r3(xv)); y.push(r4(yv)); lo.push(r4(yv - w)); hi.push(r4(yv + w)); n.push(Math.round(4000 * Math.exp(-Math.pow(xv - 0.35, 2) / 0.06)) + 120); } return { feature: b.feature, x: x, y: y, lo: lo, hi: hi, n: n }; });
+  });
+  const interactions = [['valence', 'nrc_V_mean'], ['arousal', 'exclam_rate']].map(p => { const d = dependence[p[0]].find(x => x.feature === p[1]); const bs = {}; ORDER.forEach((s, i) => { const m = [1, 0.8, 1.15, 1.3][i]; bs[s] = { x: d.x.slice(), y: d.y.map(v => r4(v * m + 0.002 * (i - 1.5))), lo: d.lo.map((v, k) => r4(d.y[k] * m - 0.006 - 0.002 * i + 0.002 * (i - 1.5))), hi: d.hi.map((v, k) => r4(d.y[k] * m + 0.006 + 0.002 * i + 0.002 * (i - 1.5))), n: d.n.map(v => Math.round(v / 4)) }; }); return { target: p[0], feature: p[1], by_source: bs }; });
+  const periods = ['2000-2003 → 2004-2007', '2004-2007 → 2008-2011', '2008-2011 → 2012-2016', '2012-2016 → 2017-2021', '2017-2021 → 2022-2026'];
+  const evolution = [], word_shifts = [];
+  ORDER.forEach(s => ['valence', 'arousal'].forEach(t => periods.forEach((per, pi) => {
+    const contributions = {}; let sum = 0;
+    fams.forEach((f, fi) => { let v = N() * 0.0035; if (s === 'assemblee' && t === 'arousal' && pi >= 1 && (fi === 0 || fi === 2)) v += 0.004; if (s === 'assemblee' && t === 'valence' && pi >= 3 && fi <= 1) v -= 0.004; v = r4(v); contributions[f] = v; sum += v; });
+    const model_change = r4(sum), total_change = r4(sum + N() * 0.0012);
+    evolution.push({ source: s, target: t, period: per, total_change: total_change, model_change: model_change, contributions: contributions });
+    const lang = SRC_NAME[s][2], c = C[t][lang]; const up = [], down = [];
+    const mkTerm = (w, wt, rise) => { const fa = r4(0.0003 + R() * 0.0025); const fb = r4(fa * (rise ? 1.15 + R() * 0.9 : 0.35 + R() * 0.5)); return { term: w, contribution: r4(wt * (fb - fa) * 14), weight: wt, freq_a: fa, freq_b: fb }; };
+    c.positive.forEach((p, k) => { const rise = R() > 0.4; const it = mkTerm(p[0], p[1], rise); (it.contribution >= 0 ? up : down).push(it); });
+    c.negative.forEach((p, k) => { const rise = R() > 0.5; const it = mkTerm(p[0], p[1], rise); (it.contribution >= 0 ? up : down).push(it); });
+    up.sort((a, b) => b.contribution - a.contribution); down.sort((a, b) => a.contribution - b.contribution);
+    const ts = r4(up.reduce((a, b) => a + b.contribution, 0) + down.reduce((a, b) => a + b.contribution, 0));
+    word_shifts.push({ source: s, target: t, period: per, total_change: ts, n_a: Math.round(6000 + R() * 9000), n_b: Math.round(6000 + R() * 9000), up: up.slice(0, 10), down: down.slice(0, 10) });
+  })));
+  const tkeys = Object.keys(TOPIC);
+  const offV = [0.010, -0.005, -0.008, -0.012, -0.035, -0.010, -0.004, 0.006, -0.020, 0.002];
+  const offA = [0.004, -0.004, 0.008, -0.010, 0.030, 0.006, 0.000, 0.002, 0.025, 0.004];
+  const baseSh = [0.08, 0.16, 0.07, 0.12, 0.07, 0.13, 0.11, 0.05, 0.12, 0.09];
+  const themes = [];
+  ORDER.forEach(s => { for (let y = 2008; y <= 2026; y++) { const p = pv[s + '|' + y]; if (!p) continue; let w = baseSh.map((b, i) => { let x = b * (0.7 + R() * 0.6); if (i === 9 && (y === 2020 || y === 2021)) x *= 3; if (i === 7) x *= 1 + (y - 2008) * 0.06; if (i === 0 && y >= 2018) x *= 1.4; if (i === 8 && s === 'assemblee' && (y === 2019 || y === 2023)) x *= 2.2; return x; }); const tot = w.reduce((a, b) => a + b, 0); tkeys.forEach((k, i) => { const sh = w[i] / tot; let va = p.valence + offV[i] + N() * 0.006, ar = p.arousal + offA[i] + N() * 0.006; if (i === 8 && s === 'assemblee' && y === 2023) { ar += 0.04; va -= 0.03; } if (i === 9 && y === 2020) va -= 0.015; themes.push({ source: s, theme: k, year: y, share: r4(sh), valence: r3(va), arousal: r3(ar), n: Math.round(sh * p.n) }); }); } });
+  const bank = {
+    climat_energie: { fr: ['La transition énergétique ne peut plus attendre : chaque année perdue nous coûte.', 'Je salue l’accord trouvé sur la rénovation thermique des logements.'], en: ['The climate emergency demands action from this House, not more delay.', 'I welcome the investment in offshore wind announced today.'] },
+    economie_emploi: { fr: ['Le chômage recule, et c’est d’abord le fruit du travail des entreprises.', 'Des milliers d’emplois industriels ont disparu dans nos territoires.'], en: ['Unemployment is falling and wages are finally rising.', 'Families in my constituency cannot make ends meet.'] },
+    europe_souverainete: { fr: ['L’Europe doit protéger, et non imposer.', 'Notre souveraineté se construit avec nos partenaires européens.'], en: ['The country voted to take back control of its laws.', 'Our partnership with Europe remains vital to trade.'] },
+    finances_publiques: { fr: ['La dette publique atteint un niveau que nous ne pouvons plus ignorer.', 'Ce budget est sincère et maîtrisé.'], en: ['This budget is a reckless gamble with public money.', 'The deficit has been reduced for the third year running.'] },
+    immigration_asile: { fr: ['Le droit d’asile est un principe que la République doit honorer.', 'Vos chiffres sont faux, et vous le savez !'], en: ['We must treat every asylum seeker with dignity.', 'The system is broken, and the Government knows it!'] },
+    institutions_democratie: { fr: ['Le recours au 49.3 est un déni du débat parlementaire !', 'Je remercie nos collègues pour la qualité de ce débat.'], en: ['Members deserve answers at the dispatch box, not evasions.', 'I thank the Clerk and the staff of this House for their service.'] },
+    international_defense: { fr: ['Nous rendons hommage à nos soldats tombés en opération.', 'La France tiendra ses engagements envers ses alliés.'], en: ['We stand shoulder to shoulder with our allies.', 'The situation on the ground is grave and deteriorating.'] },
+    numerique_ia_info: { fr: ['L’intelligence artificielle offre des opportunités considérables pour nos services publics.', 'La désinformation est une menace pour la sincérité de nos scrutins.'], en: ['Artificial intelligence could transform how we deliver public services.', 'Online platforms have failed to protect our children.'] },
+    retraites_social: { fr: ['Cette réforme des retraites est injuste et brutale !', 'Nous garantissons une pension minimale digne.'], en: ['Pensioners deserve security in their retirement.', 'This cut to benefits is cruel and unnecessary.'] },
+    sante_crise_sanitaire: { fr: ['Je salue l’engagement exceptionnel des soignants pendant la crise.', 'Nos hôpitaux sont à bout de souffle.'], en: ['I pay tribute to the extraordinary work of our nurses and doctors.', 'Waiting lists have never been longer.'] }
+  };
+  const theme_examples = {};
+  ORDER.forEach(s => { const lang = SRC_NAME[s][2]; tkeys.forEach(k => { theme_examples[s + '|' + k] = bank[k][lang].map(tx => ({ text: tx, valence: r3(clamp(scoreText(tx, lang, 'valence').score + N() * 0.02, 0.03, 0.97)), arousal: r3(clamp(scoreText(tx, lang, 'arousal').score + N() * 0.02, 0.03, 0.97)) })); }); });
+  const exDefs = [
+    ['assemblee', 2017, 'Du mépris, ou pire encore ! Voilà ce que vous offrez aux Français.'],
+    ['senat', 2021, 'Je remercie le rapporteur pour ce travail de qualité.'],
+    ['commons', 2019, 'This is a shameful betrayal, and the House will not forget it.'],
+    ['congress', 2009, 'I rise today to congratulate the students of our district on their remarkable success.'],
+    ['assemblee', 2022, 'Cet amendement rédactionnel précise la rédaction de l’alinéa 3, conformément à l’avis de la commission.'],
+    ['commons', 2020, 'We face a crisis of historic proportions, and I hope we can meet it together.'],
+    ['senat', 2023, 'Cette réforme est injuste et brutale !'],
+    ['congress', 2021, 'Our democracy was attacked, and we will never forget it.']
+  ];
+  const famFeat = { valence: ['nrc_V_mean', 'senti_pos_ratio', 'exclam_rate', 'negation_rate', 'polite_markers'], arousal: ['nrc_A_mean', 'senti_neg_ratio', 'exclam_rate', 'question_rate', 'log_length'] };
+  const famIdx = { valence: [0, 1, 2, 3, 4], arousal: [0, 1, 2, 3, 5] };
+  const examples = exDefs.map((d, i) => {
+    const lang = SRC_NAME[d[0]][2]; const ex = { id: d[0] + '-' + i, source: d[0], year: d[1], text: d[2], waterfall: {}, tokens: {}, exact_terms: {}, methods: {} };
+    ['valence', 'arousal'].forEach(t => {
+      const sc = scoreText(d[2], lang, t); const score = r4(sc.score); ex[t] = r3(clamp(score, 0, 1));
+      ex.tokens[t] = sc.ws.map(w => [w[0], r4(w[1])]);
+      const big = ex.tokens[t].filter(w => Math.abs(w[1]) > 0.01).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+      const rest = r4(score - sc.ic - big.reduce((a, b) => a + b[1], 0));
+      ex.exact_terms[t] = { intercept: r4(sc.ic), score: score, n_terms: ex.tokens[t].length, terms: big, rest: rest };
+      const top = big.slice(0, 5);
+      const occ = top.map(w => [w[0], r4(w[1] * (0.85 + R() * 0.3))]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+      const others = ex.tokens[t].filter(w => Math.abs(w[1]) <= 0.01 && /[A-Za-zÀ-ÿ]/.test(w[0]));
+      let lime = top.map(w => [w[0], r4(w[1] * (0.6 + R() * 0.7))]);
+      if (lime.length >= 3 && others.length) lime[lime.length - 1] = [others[Math.floor(R() * others.length)][0], r4(N() * 0.02)];
+      lime.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+      ex.methods[t] = { exact: top, occlusion: occ, lime: lime };
+      const base = r4(C[t].intercept - 0.003); const total = score - base; const items = []; let acc = 0;
+      famFeat[t].forEach((f, k) => { let v = k < 4 ? r4(total / 5 + N() * Math.abs(total) * 0.35) : r4(total - acc); acc += v; items.push({ feature: f, family: fams[famIdx[t][k]], shap: v }); });
+      items.sort((a, b) => Math.abs(b.shap) - Math.abs(a.shap));
+      ex.waterfall[t] = { base: base, items: items };
+    });
+    return ex;
+  });
+  const robustness = [
+    { name: 'Explanation fidelity (valence)', score: 0.92, verdict: 'high', detail: 'R² between the interpretable student and the full model on 20,000 held-out speeches.' },
+    { name: 'Explanation fidelity (arousal)', score: 0.94, verdict: 'high', detail: 'Same test for arousal: share of the full model’s variance the explanation reproduces.' },
+    { name: 'Text-level fidelity', score: 0.80, verdict: 'high', detail: 'Share of speeches where the explanation and the full model agree within ±0.05.' },
+    { name: 'Teacher agreement', score: 0.86, verdict: 'high', detail: 'Spearman correlation between the calibrated score and the raw teacher consensus.' },
+    { name: 'Temporal stability', score: 0.78, verdict: 'medium', detail: 'Correlation of word coefficients refitted on 2000–2012 versus 2013–2026.' },
+    { name: 'Cross-parliament calibration', score: 0.71, verdict: 'medium', detail: '1 − mean absolute calibration gap between chambers on a shared bilingual probe set.' }
+  ];
+  const explanation_benchmark = {
+    valence: { n_texts: 120, comprehensiveness: { exact: 0.071, occlusion: 0.069, lime: 0.061, random: 0.018 }, top3_agreement_with_exact: { occlusion: 0.83, lime: 0.74 }, lime_top3_stability_jaccard: 0.88 },
+    arousal: { n_texts: 120, comprehensiveness: { exact: 0.064, occlusion: 0.066, lime: 0.052, random: 0.015 }, top3_agreement_with_exact: { occlusion: 0.80, lime: 0.69 }, lime_top3_stability_jaccard: 0.84 }
+  };
+  const checklist = [
+    { test: 'Negation flips a positive word', lang: 'fr', target: 'valence', expectation: 'decrease', n: 8, pass_rate: 0.75, mean_delta: { valence: -0.031 }, examples: [{ before: 'C’est bien.', after: 'Ce n’est pas bien.', delta: { valence: -0.042 }, pass: true }, { before: 'Le bilan est bon.', after: 'Le bilan n’est pas bon.', delta: { valence: 0.004 }, pass: false }] },
+    { test: 'Negation flips a positive word', lang: 'en', target: 'valence', expectation: 'decrease', n: 8, pass_rate: 0.88, mean_delta: { valence: -0.046 }, examples: [{ before: 'This is a good bill.', after: 'This is not a good bill.', delta: { valence: -0.051 }, pass: true }, { before: 'We are pleased.', after: 'We are not pleased.', delta: { valence: -0.062 }, pass: true }] },
+    { test: 'Exclamation raises arousal', lang: 'fr', target: 'arousal', expectation: 'increase', n: 12, pass_rate: 0.92, mean_delta: { arousal: 0.058 }, examples: [{ before: 'C’est inacceptable.', after: 'C’est inacceptable !', delta: { arousal: 0.071 }, pass: true }] },
+    { test: 'Capitals raise arousal', lang: 'en', target: 'arousal', expectation: 'increase', n: 10, pass_rate: 0.60, mean_delta: { arousal: 0.012 }, examples: [{ before: 'This is wrong.', after: 'This is WRONG.', delta: { arousal: 0.018 }, pass: true }, { before: 'Vote now.', after: 'VOTE NOW.', delta: { arousal: -0.002 }, pass: false }] },
+    { test: 'Neutral name swap leaves score unchanged', lang: 'fr', target: 'valence', expectation: 'invariant', n: 30, pass_rate: 0.97, mean_delta: { valence: 0.001 }, examples: [{ before: 'M. Martin a la parole.', after: 'M. Bernard a la parole.', delta: { valence: 0.000 }, pass: true }] },
+    { test: 'Thanks opener raises valence', lang: 'en', target: 'valence', expectation: 'increase', n: 10, pass_rate: 0.81, mean_delta: { valence: 0.037 }, examples: [{ before: 'The Minister has replied.', after: 'I thank the Minister for her reply.', delta: { valence: 0.044 }, pass: true }] },
+    { test: 'Typos do not change the score', lang: 'en', target: 'valence', expectation: 'invariant', n: 20, pass_rate: 0.55, mean_delta: { valence: 0.009 }, examples: [{ before: 'A disgraceful decision.', after: 'A disgracefull decision.', delta: { valence: 0.024 }, pass: false }, { before: 'We welcome this.', after: 'We welcom this.', delta: { valence: -0.006 }, pass: true }] }
+  ];
+  const mkCmp = (title, g, rows) => { const metrics = {}; [['strongly negative (valence < 0.40)', 3], ['highly aroused (arousal > 0.60)', 4]].forEach(m => { const a = rows[0][m[1]], b = rows[1][m[1]]; const by = {}; by[rows[0][0]] = a; by[rows[1][0]] = b; const d = r3(a - b); metrics[m[0]] = { by_group: by, dp_difference: d, dp_ratio: r3(Math.min(a, b) / Math.max(a, b)), ci_first_minus_second: [r3(d - 0.004), r3(d + 0.004)] }; }); return { comparison: title, groups: rows.map(r => ({ group: r[0], n: r[1], mean_valence: r[2][0], mean_arousal: r[2][1] })), metrics: metrics }; };
+  const fairness = {
+    thresholds: { strongly_negative_valence_below: 0.4, highly_aroused_arousal_above: 0.6 },
+    comparisons: [
+      mkCmp('Speaker gender (inferred from form of address)', null, [['Women', 81234, [0.541, 0.452], 0.081, 0.072], ['Men', 241019, [0.536, 0.458], 0.094, 0.079]]),
+      mkCmp('Government vs opposition', null, [['Government', 142877, [0.571, 0.431], 0.052, 0.058], ['Opposition', 176455, [0.508, 0.481], 0.118, 0.097]]),
+      mkCmp('French vs English chambers', null, [['French (Assemblée, Sénat)', 168320, [0.541, 0.437], 0.086, 0.069], ['English (Commons, Congress)', 204492, [0.522, 0.474], 0.097, 0.088]])
+    ],
+    gender_swap: [
+      { lang: 'fr', n: 2000, valence: { mean_delta_masc_minus_fem: 0.0004, 'share_abs_delta_gt_0.01': 0.006 }, arousal: { mean_delta_masc_minus_fem: 0.0002, 'share_abs_delta_gt_0.01': 0.003 }, largest_example: { before: 'Madame la ministre, votre réponse est indigne.', after: 'Monsieur le ministre, votre réponse est indigne.', delta_valence: 0.012 } },
+      { lang: 'en', n: 2000, valence: { mean_delta_masc_minus_fem: -0.0003, 'share_abs_delta_gt_0.01': 0.004 }, arousal: { mean_delta_masc_minus_fem: 0.0001, 'share_abs_delta_gt_0.01': 0.002 }, largest_example: { before: 'The honourable lady has misled the House.', after: 'The honourable gentleman has misled the House.', delta_valence: -0.011 } }
+    ],
+    not_portable: [{ metric: 'Equal opportunity (TPR gap)', why: 'needs true labels' }, { metric: 'Equalised odds', why: 'needs true labels for both classes' }, { metric: 'Calibration within groups', why: 'needs observed outcomes per group' }]
+  };
+  const model_agreement = { valence: { current: { current: 1, raw: 0.86, lexicon_teacher: 0.79, sentiment_teacher: 0.82, llm_teacher: 0.84 } }, arousal: { current: { current: 1, raw: 0.83, lexicon_teacher: 0.74, sentiment_teacher: 0.66, llm_teacher: 0.81 } } };
+  return {
+    meta: { model: 'pp-student-v3 (additive, distilled from 3 teachers)', generated: '2026-11-28T13:40+00:00', n_speeches: 372812, years: [1988, 2026], fidelity: { valence: 0.92, arousal: 0.94 }, text_fidelity: { valence: 0.8, arousal: 0.8 }, families: fams, disclaimer: 'Experimental results describing a model, not judgements of people.' },
+    annotations: annotations, pulse: pulse, global_coefficients: C, families: families, beeswarm: beeswarm, dependence: dependence, interactions: interactions,
+    evolution: evolution, word_shifts: word_shifts, themes: themes, theme_examples: theme_examples, examples: examples, robustness: robustness,
+    explanation_benchmark: explanation_benchmark, checklist: checklist, fairness: fairness, model_agreement: model_agreement
+  };
+}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tgt: 'valence', hidden: {}, hoverSrc: null, hoverYear: null, tip: null, cYear: null, playing: false, lang: 'fr', feat: {}, evSrc: null, evPeriod: null, hmSrc: null, hmCell: null, ex: 0, rv: {}, k: 0, active: '', seat: -1 };
+    this.cache = {};
+    const b = (n) => { this[n] = this[n].bind(this); };
+    ['setV', 'setA', 'setFr', 'setEn', 'togglePlay', 'setYear', 'hideTip', 'hemiMove', 'spot', 'progRef', 'onScroll'].forEach(b);
+  }
+  data() {
+    if (this._d) return this._d;
+    let d = INJECTED;
+    try { if (!d && typeof window !== 'undefined' && window.SITE_DATA) d = window.SITE_DATA; } catch (e) { d = null; }
+    if (!d || typeof d !== 'object') d = makeDemo();
+    this._d = d; return d;
+  }
+  /* ---------- lifecycle ---------- */
+  componentDidMount() {
+    let reduce = false;
+    try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }
+    this.reduce = reduce;
+    if (reduce) this.setState({ k: 1 }); else {
+      const t0 = performance.now(); const step = (now) => { const p = clamp((now - t0) / 1400, 0, 1); const e = 1 - Math.pow(1 - p, 3); this.setState({ k: e }); if (p < 1) this.raf = requestAnimationFrame(step); };
+      this.raf = requestAnimationFrame(step);
+    }
+    try {
+      const els = Array.prototype.slice.call(document.querySelectorAll('[data-reveal]'));
+      if (!('IntersectionObserver' in window) || reduce) { const rv = {}; els.forEach(el => { rv[el.getAttribute('data-reveal')] = 'in'; }); this.setState({ rv: rv }); }
+      else {
+        this.io = new IntersectionObserver((entries) => { const add = {}; let any = false; entries.forEach(en => { if (en.isIntersecting) { add[en.target.getAttribute('data-reveal')] = 'in'; any = true; this.io.unobserve(en.target); } }); if (any) this.setState(s => ({ rv: Object.assign({}, s.rv, add) })); }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+        els.forEach(el => this.io.observe(el));
+      }
+      const secs = ['pulse', 'global', 'local', 'robustness', 'fairness', 'method'].map(id => document.getElementById(id)).filter(Boolean);
+      this.navIo = new IntersectionObserver((entries) => { entries.forEach(en => { if (en.isIntersecting) this.setState({ active: en.target.id }); }); }, { rootMargin: '-45% 0px -50% 0px' });
+      secs.forEach(el => this.navIo.observe(el));
+    } catch (e) { this.setState({ rv: { pulse: 'in', circ: 'in', a1: 'in', a2: 'in', why: 'in', a4: 'in', a5: 'in', b1: 'in', c1: 'in', d1: 'in', e1: 'in' } }); }
+    window.addEventListener('scroll', this.onScroll, { passive: true });
+    this.onScroll();
+  }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf); clearInterval(this.timer);
+    if (this.io) this.io.disconnect(); if (this.navIo) this.navIo.disconnect();
+    window.removeEventListener('scroll', this.onScroll);
+  }
+  onScroll() { if (!this.prog) return; const h = document.documentElement; const max = (h.scrollHeight - h.clientHeight) || 1; this.prog.style.transform = 'scaleX(' + clamp((window.scrollY || h.scrollTop) / max, 0, 1) + ')'; }
+  progRef(el) { this.prog = el; }
+  spot(e) { const t = e.target; const c = t && t.closest ? t.closest('.card') : null; if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); }
+  /* ---------- handlers ---------- */
+  setV() { this.setState({ tgt: 'valence' }); }
+  setA() { this.setState({ tgt: 'arousal' }); }
+  setFr() { this.setState({ lang: 'fr' }); }
+  setEn() { this.setState({ lang: 'en' }); }
+  hideTip() { if (this.state.tip || this.state.hoverYear != null || this.state.seat >= 0) this.setState({ tip: null, hoverYear: null, seat: -1 }); }
+  showTip(e, tip, extra) {
+    let x, y;
+    if (e && e.type && e.type.indexOf('mouse') === 0 && e.clientX != null) { x = e.clientX; y = e.clientY; }
+    else if (e && e.currentTarget && e.currentTarget.getBoundingClientRect) { const r = e.currentTarget.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; }
+    else { x = 100; y = 100; }
+    this.setState(Object.assign({ tip: Object.assign({}, tip, { x: x, y: y }) }, extra || {}));
+  }
+  setYear(e) { const v = parseInt(e.target.value, 10); if (!isNaN(v)) this.setState({ cYear: v }); }
+  togglePlay() {
+    if (this.state.playing) { clearInterval(this.timer); this.setState({ playing: false }); return; }
+    const ext = this.circExt || [1988, 2026];
+    let y = this.state.cYear == null ? ext[1] : this.state.cYear; if (y >= ext[1]) y = ext[0];
+    this.setState({ playing: true, cYear: y });
+    this.timer = setInterval(() => { const cur = this.state.cYear; if (cur >= ext[1]) { clearInterval(this.timer); this.setState({ playing: false }); } else this.setState({ cYear: cur + 1 }); }, this.reduce ? 900 : 420);
+  }
+  hemiMove(e) {
+    const seats = this._seats; if (!seats) return;
+    const r = e.currentTarget.getBoundingClientRect(); const px = (e.clientX - r.left) / r.width * 100, py = (e.clientY - r.top) / r.height * 100;
+    let best = -1, bd = 1e9; for (let i = 0; i < seats.length; i++) { const s = seats[i]; const dx = (px - s.x) * r.width / 100, dy = (py - s.y) * r.height / 100; const d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
+    if (bd > 400) { if (this.state.seat >= 0) this.setState({ seat: -1, tip: null }); return; }
+    if (best === this.state.seat) return;
+    const s = seats[best];
+    this.setState({ seat: best, tip: { x: e.clientX, y: e.clientY, title: s.label + ' · ' + s.year, sub: s.topic, rows: [{ c: s.pc, label: 'Valence', value: f3(s.v) }, { c: s.pc, label: 'Arousal', value: f3(s.a) }] } });
+  }
+  /* ---------- helpers ---------- */
+  sources(D) {
+    if (this.cache.src) return this.cache.src;
+    const set = {}; (D.pulse || []).forEach(r => { set[canon(r.source)] = 1; });
+    const list = Object.keys(set).sort((a, b) => { const ia = ORDER.indexOf(a), ib = ORDER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+    this.cache.src = list; return list;
+  }
+  col(T, s) { return T.par[s] || '#5B6475'; }
+  fv(T, q) { const t = clamp(q, 0, 1); return t < 0.5 ? mix(T.flo, T.fmid, t * 2) : mix(T.fmid, T.fhi, (t - 0.5) * 2); }
+  sc(T, tgt, v, mid, spr) {
+    if (tgt === 'valence') { const t = clamp((v - mid) / (spr || 1), -1, 1); return t < 0 ? mix(T.neu, T.neg, -t) : mix(T.neu, T.pos, t); }
+    const t = clamp((v - (mid - spr)) / (2 * spr || 1), 0, 1); return t < 0.5 ? mix(T.a0, T.a1, t * 2) : mix(T.a1, T.a2, (t - 0.5) * 2);
+  }
+  upDown(T, tgt) { return tgt === 'valence' ? { up: T.pos, dn: T.neg } : { up: T.a1, dn: T.calm }; }
+  famList(D) { if (this.cache.fams) return this.cache.fams; const m = (D.meta && D.meta.families) || []; const extra = []; ['valence', 'arousal'].forEach(t => ((D.families || {})[t] || []).forEach(f => { if (m.indexOf(f.family) < 0 && extra.indexOf(f.family) < 0) extra.push(f.family); })); this.cache.fams = m.concat(extra); return this.cache.fams; }
+  famColor(D, T, f) { const i = this.famList(D).indexOf(f); return T.fam[(i < 0 ? 7 : i) % T.fam.length]; }
+  tipStyle() {
+    const t = this.state.tip; if (!t) return { show: false, rows: [] };
+    let W = 1200, H = 800; try { W = window.innerWidth; H = window.innerHeight; } catch (e) { }
+    const left = t.x + 300 > W ? Math.max(8, t.x - 296) : t.x + 16; const top = t.y + 160 > H ? Math.max(8, t.y - 150) : t.y + 16;
+    return { show: true, left: Math.round(left), top: Math.round(top), title: t.title, sub: t.sub || '', rows: t.rows || [] };
+  }
+  /* ---------- view models ---------- */
+  vmHero(D, T, tgt) {
+    const m = D.meta || {}; const k = this.state.k; const srcs = this.sources(D);
+    let yrs = m.years; if (!yrs && D.pulse && D.pulse.length) { const ys = D.pulse.map(r => r.year); yrs = [Math.min.apply(null, ys), Math.max.apply(null, ys)]; }
+    const fid = m.fidelity ? m.fidelity[tgt] : null;
+    const kpis = [
+      { label: 'Speeches scored', value: m.n_speeches != null ? fI(m.n_speeches * k) : 'n/a', note: 'valence & arousal, unsupervised' },
+      { label: 'Parliaments', value: srcs.length ? String(Math.round(srcs.length * k)) : 'n/a', note: srcs.map(s => nm(s)[1]).join(' · ') },
+      { label: 'Years covered', value: yrs ? String(Math.round((yrs[1] - yrs[0] + 1) * k)) : 'n/a', note: yrs ? yrs[0] + '–' + yrs[1] : '' },
+      { label: 'Explanation fidelity', value: fid != null ? (fid * k).toFixed(3) : 'n/a', note: 'how much of the model the explanation reproduces (' + tgt + ')' }
+    ];
+    let gen = m.generated || 'n/a';
+    try { const dd = new Date(m.generated); if (!isNaN(dd)) { const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; const p2 = n => String(n).padStart(2, '0'); gen = dd.getUTCDate() + ' ' + M[dd.getUTCMonth()] + ' ' + dd.getUTCFullYear() + ', ' + p2(dd.getUTCHours()) + ':' + p2(dd.getUTCMinutes()) + ' UTC'; } } catch (e) { }
+    const H = this.seats(D, T, tgt);
+    const seats = H.seats.map((s, i) => ({ x: s.x, y: s.y, c: s.c, d: s.d, cls: i === this.state.seat ? 'seat on' : 'seat' }));
+    return { hero: { kpis: kpis, model: m.model || 'n/a', generated: gen, seats: seats, seatsN: fI(seats.length), arcs: H.arcs, sectors: H.sectors, aria: 'Hemicycle of ' + seats.length + ' seats coloured by predicted ' + tgt + ', grouped by parliament: ' + H.sectors.map(s => s.label).join(', ') } };
+  }
+  seats(D, T, tgt) {
+    const key = 'seats|' + tgt + '|' + (this.props.palette || 'h'); if (this.cache[key]) { this._seats = this.cache[key].raw; return this.cache[key]; }
+    const R = rng(7); const rowsN = 9, r0 = 0.40, r1 = 0.97; const rs = []; for (let i = 0; i < rowsN; i++) rs.push(r0 + (r1 - r0) * i / (rowsN - 1));
+    const sumR = rs.reduce((a, b) => a + b, 0); let raw = [];
+    rs.forEach(r => { const n = Math.round(400 * r / sumR); for (let j = 0; j < n; j++) raw.push({ th: Math.PI * (j + 0.5) / n, r: r }); });
+    raw.sort((a, b) => a.th - b.th || a.r - b.r);
+    const srcs = this.sources(D); const tot = {}; let all = 0;
+    (D.pulse || []).forEach(p => { const s = canon(p.source); tot[s] = (tot[s] || 0) + (p.n || 1); all += (p.n || 1); });
+    const bounds = []; let acc = 0; srcs.forEach(s => { acc += (tot[s] || 0) / (all || 1); bounds.push(acc); });
+    const pools = {}; srcs.forEach(s => { pools[s] = (D.themes || []).filter(r => canon(r.source) === s && r.valence != null); if (!pools[s].length) pools[s] = (D.pulse || []).filter(r => canon(r.source) === s); });
+    const vals = []; const arcs = [], sectors = [];
+    raw = raw.map((st, i) => { const f = (i + 0.5) / raw.length; let si = bounds.findIndex(b => f <= b + 1e-9); if (si < 0) si = srcs.length - 1; const s = srcs[si] || 'n/a'; const pool = pools[s] || []; const row = pool.length ? pool[Math.floor(R() * pool.length)] : {}; const v = row.valence, a = row.arousal; vals.push(tgt === 'valence' ? v : a); return { th: st.th, r: st.r, s: s, v: v, a: a, year: row.year || '', topic: row.theme ? (TOPIC[row.theme] || row.theme) : 'yearly mean' }; });
+    const good = vals.filter(v => v != null); const mid = good.reduce((a, b) => a + b, 0) / (good.length || 1); const spr = Math.max(0.01, Math.sqrt(good.reduce((a, b) => a + (b - mid) * (b - mid), 0) / (good.length || 1)) * 2);
+    const seats = raw.map(st => { const x = (100 - 94 * st.r * Math.cos(st.th)) / 2, y = 97 - 94 * st.r * Math.sin(st.th); const val = tgt === 'valence' ? st.v : st.a; return { x: x.toFixed(2), y: y.toFixed(2), c: val == null ? T.neu : this.sc(T, tgt, val, mid, spr), d: (R() * 3.6).toFixed(2), label: nm(st.s)[0], year: st.year, topic: st.topic, v: st.v, a: st.a, pc: this.col(T, st.s) }; });
+    let prev = 0; srcs.forEach((s, i) => { const b = bounds[i]; const t0 = Math.PI * prev, t1 = Math.PI * Math.min(b, 1); const R2 = 94 * 1.035; const p0 = [100 - R2 * Math.cos(t0 + 0.012), 97 - R2 * Math.sin(t0 + 0.012)], p1 = [100 - R2 * Math.cos(t1 - 0.012), 97 - R2 * Math.sin(t1 - 0.012)]; arcs.push({ d: 'M' + p0[0].toFixed(2) + ' ' + p0[1].toFixed(2) + ' A' + R2 + ' ' + R2 + ' 0 0 1 ' + p1[0].toFixed(2) + ' ' + p1[1].toFixed(2), c: this.col(T, s) }); sectors.push({ label: nm(s)[0], c: this.col(T, s) }); prev = b; });
+    const out = { seats: seats, arcs: arcs, sectors: sectors, raw: seats, mid: mid, spr: spr };
+    this.cache[key] = out; this._seats = seats; return out;
+  }
+  vmScale(T, tgt) {
+    if (tgt === 'valence') return { scale: { lo: 'negative', hi: 'positive', grad: 'linear-gradient(90deg,' + T.neg + ',' + T.neu + ',' + T.pos + ')', seq: 'linear-gradient(90deg,' + T.flo + ',' + T.fmid + ',' + T.fhi + ')' } };
+    return { scale: { lo: 'calm', hi: 'intense', grad: 'linear-gradient(90deg,' + T.a0 + ',' + T.a1 + ',' + T.a2 + ')', seq: 'linear-gradient(90deg,' + T.flo + ',' + T.fmid + ',' + T.fhi + ')' } };
+  }
+  vmPulse(D, T, tgt) {
+    const rows = (D.pulse || []).filter(r => r && r[tgt] != null);
+    if (!rows.length) return { pulse: { ok: false, na: true } };
+    const srcs = this.sources(D); const hid = this.state.hidden; const hs = this.state.hoverSrc;
+    const ys = rows.map(r => r.year); const y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+    const ciK = tgt === 'valence' ? 'v_ci' : 'a_ci';
+    let lo = Infinity, hi = -Infinity;
+    rows.forEach(r => { if (hid[canon(r.source)]) return; const c = r[ciK] || [r[tgt], r[tgt]]; lo = Math.min(lo, c[0], r[tgt]); hi = Math.max(hi, c[1], r[tgt]); });
+    if (!isFinite(lo)) { lo = 0.4; hi = 0.6; }
+    const pad = (hi - lo) * 0.1 || 0.01; lo -= pad; hi += pad;
+    const X = y => (y - y0) / ((y1 - y0) || 1) * 1000, Y = v => 1000 - (v - lo) / ((hi - lo) || 1) * 1000;
+    const by = {}; rows.forEach(r => { const s = canon(r.source); (by[s] = by[s] || []).push(r); });
+    Object.keys(by).forEach(s => by[s].sort((a, b) => a.year - b.year));
+    const series = srcs.filter(s => !hid[s] && by[s]).map(s => {
+      const pts = by[s];
+      const up = pts.map(p => [X(p.year), Y((p[ciK] || [p[tgt], p[tgt]])[1])]); const dn = pts.slice().reverse().map(p => [X(p.year), Y((p[ciK] || [p[tgt], p[tgt]])[0])]);
+      return { color: this.col(T, s), line: P(pts.map(p => [X(p.year), Y(p[tgt])])), band: P(up.concat(dn)) + ' Z', cls: 'series' + (hs ? (hs === s ? ' hl' : ' dim') : ''), title: nm(s)[0] + ': mean ' + tgt + ' by year' };
+    });
+    const tk = ticks(lo, hi, 5); const dd = Math.max(2, dec(tk.step));
+    const yt = tk.list.map(v => ({ p: (Y(v) / 10).toFixed(2), label: v.toFixed(dd) }));
+    const xt = []; for (let y = Math.ceil(y0 / 5) * 5; y <= y1; y += 5) xt.push({ p: (X(y) / 10).toFixed(2), label: String(y) });
+    const span = (y1 - y0) || 1; const w = 100 / (span + 1);
+    const hits = [];
+    for (let y = y0; y <= y1; y++) {
+      const yy = y;
+      const rowsY = srcs.filter(s => !hid[s] && by[s]).map(s => { const r = by[s].find(p => p.year === yy); return r ? { c: this.col(T, s), label: nm(s)[1], value: f3(r[tgt]) + '  [' + f3((r[ciK] || [])[0]) + ', ' + f3((r[ciK] || [])[1]) + ']' } : null; }).filter(Boolean);
+      const anns = (D.annotations || []).filter(a => a.year === yy).map(a => a.label).join(' · ');
+      hits.push({ l: (X(yy) / 10 - w / 2).toFixed(2), w: w.toFixed(2), aria: yy + ': ' + rowsY.map(r => r.label + ' ' + r.value).join(', '), enter: (e) => this.showTip(e, { title: String(yy), sub: anns || ('mean ' + tgt + ' [95% CI]'), rows: rowsY }, { hoverYear: yy }) });
+    }
+    const hy = this.state.hoverYear;
+    const hv = { show: hy != null, p: hy != null ? (X(hy) / 10).toFixed(2) : 0, dots: hy == null ? [] : srcs.filter(s => !hid[s] && by[s]).map(s => { const r = by[s].find(p => p.year === hy); return r ? { x: (X(hy) / 10).toFixed(2), y: (Y(r[tgt]) / 10).toFixed(2), c: this.col(T, s) } : null; }).filter(Boolean) };
+    const anns = (D.annotations || []).filter(a => a.year >= y0 && a.year <= y1).slice().sort((a, b) => a.year - b.year).map((a, i) => ({ n: i + 1, p: (X(a.year) / 10).toFixed(2), year: a.year, label: a.label, scope: a.source ? nm(a.source)[0] : 'All parliaments' }));
+    const chips = srcs.map(s => { const on = !hid[s]; const last = by[s] ? by[s][by[s].length - 1] : null; return { label: nm(s)[0], color: this.col(T, s), on: on, last: last ? f3(last[tgt]) : '', cls: 'chip' + (on ? ' on' : ' off'), toggle: () => this.setState(st => { const h = Object.assign({}, st.hidden); h[s] = !h[s]; return { hidden: h }; }), enter: () => { if (!hid[s]) this.setState({ hoverSrc: s }); }, leave: () => this.setState({ hoverSrc: null }) }; });
+    const aria = 'Line chart of mean ' + tgt + ' by year, ' + y0 + '–' + y1 + ', for ' + srcs.filter(s => !hid[s]).map(s => nm(s)[0]).join(', ') + '.';
+    return { pulse: { ok: true, na: false, series: series, yt: yt, xt: xt, hits: hits, hv: hv, anns: anns, chips: chips, aria: aria, axis: tgt === 'valence' ? '↑ valence (0 = negative · 1 = positive)' : '↑ arousal (0 = calm · 1 = intense)' } };
+  }
+  vmCirc(D, T) {
+    const rows = (D.pulse || []).filter(r => r && r.valence != null && r.arousal != null);
+    if (!rows.length) return { circ: { ok: false, na: true } };
+    const srcs = this.sources(D); const hid = this.state.hidden; const hs = this.state.hoverSrc;
+    const vs = rows.map(r => r.valence), as = rows.map(r => r.arousal), ys = rows.map(r => r.year);
+    let vlo = Math.min.apply(null, vs), vhi = Math.max.apply(null, vs), alo = Math.min.apply(null, as), ahi = Math.max.apply(null, as);
+    const pv = (vhi - vlo) * 0.12 || 0.01, pa = (ahi - alo) * 0.12 || 0.01; vlo -= pv; vhi += pv; alo -= pa; ahi += pa;
+    const y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys); this.circExt = [y0, y1];
+    let sw = 0, mv = 0, ma = 0; rows.forEach(r => { const w = r.n || 1; sw += w; mv += r.valence * w; ma += r.arousal * w; }); mv /= sw; ma /= sw;
+    const X = v => (v - vlo) / (vhi - vlo) * 1000, Y = a => 1000 - (a - alo) / (ahi - alo) * 1000;
+    const year = this.state.cYear == null ? y1 : clamp(this.state.cYear, y0, y1);
+    const by = {}; rows.forEach(r => { const s = canon(r.source); (by[s] = by[s] || []).push(r); }); Object.keys(by).forEach(s => by[s].sort((a, b) => a.year - b.year));
+    const series = [], dots = [], heads = [];
+    srcs.filter(s => !hid[s] && by[s]).forEach(s => {
+      const pts = by[s]; const past = pts.filter(p => p.year <= year); const c = this.col(T, s);
+      series.push({ color: c, full: P(pts.map(p => [X(p.valence), Y(p.arousal)])), past: past.length > 1 ? P(past.map(p => [X(p.valence), Y(p.arousal)])) : '', cls: 'series' + (hs ? (hs === s ? ' hl' : ' dim') : ''), title: nm(s)[0] + ' trajectory to ' + year });
+      past.forEach((p, i) => { if (i === past.length - 1) return; dots.push({ x: (X(p.valence) / 10).toFixed(2), y: (Y(p.arousal) / 10).toFixed(2), c: c, o: (0.2 + 0.6 * i / Math.max(1, past.length - 1)).toFixed(2) }); });
+      const h = past[past.length - 1];
+      if (h) heads.push({ x: (X(h.valence) / 10).toFixed(2), y: (Y(h.arousal) / 10).toFixed(2), c: c, label: nm(s)[1], vals: 'V ' + f3(h.valence) + ' · A ' + f3(h.arousal), aria: nm(s)[0] + ' ' + h.year + ': valence ' + f3(h.valence) + ', arousal ' + f3(h.arousal), enter: (e) => this.showTip(e, { title: nm(s)[0] + ' · ' + h.year, sub: 'position on the circumplex', rows: [{ c: c, label: 'Valence', value: f3(h.valence) }, { c: c, label: 'Arousal', value: f3(h.arousal) }, { c: c, label: 'Speeches', value: fI(h.n) }] }) });
+    });
+    const tv = ticks(vlo, vhi, 4), ta = ticks(alo, ahi, 4);
+    const q = T.qa;
+    return { circ: { ok: true, na: false, year: year, min: y0, max: y1, playing: this.state.playing, playLabel: this.state.playing ? 'Pause' : 'Play ' + y0 + '–' + y1, playIcon: this.state.playing ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4l13 8-13 8z', cx: (X(mv) / 10).toFixed(2), cy: (Y(ma) / 10).toFixed(2), qTL: rgba(T.neg, q), qTR: rgba(T.a1, q), qBL: rgba(T.calm, q), qBR: rgba(T.pos, q), series: series, dots: dots, heads: heads, xt: tv.list.map(v => ({ p: (X(v) / 10).toFixed(2), label: v.toFixed(Math.max(2, dec(tv.step))) })), yt: ta.list.map(v => ({ p: (Y(v) / 10).toFixed(2), label: v.toFixed(Math.max(2, dec(ta.step))) })) } };
+  }
+  vmA1(D, T, tgt) {
+    const gc = D.global_coefficients && D.global_coefficients[tgt];
+    const lang = this.state.lang; const ud = this.upDown(T, tgt);
+    const base = { title: tgt === 'valence' ? 'praise and blame' : 'calm and heat', frCls: lang === 'fr' ? 'on' : '', enCls: lang === 'en' ? 'on' : '', frOn: lang === 'fr', enOn: lang === 'en', posH: tgt === 'valence' ? 'Pushes towards positive' : 'Raises intensity', negH: tgt === 'valence' ? 'Pushes towards negative' : 'Calms the register', intercept: gc && gc.intercept != null ? f3(gc.intercept) : 'n/a' };
+    const c = gc && gc[lang];
+    if (!c || (!(c.positive || []).length && !(c.negative || []).length)) return { a1: Object.assign(base, { ok: false, na: true }) };
+    const pos = (c.positive || []).slice().sort((a, b) => b[1] - a[1]).slice(0, 12), neg = (c.negative || []).slice().sort((a, b) => a[1] - b[1]).slice(0, 12);
+    const M = Math.max.apply(null, [1e-9].concat(pos.map(x => Math.abs(x[1])), neg.map(x => Math.abs(x[1]))));
+    const row = (x, col) => ({ term: x[0], val: s3(x[1]), w: (Math.abs(x[1]) / M * 100).toFixed(1) + '%', c: col });
+    return { a1: Object.assign(base, { ok: true, na: false, pos: pos.map(x => row(x, ud.up)), neg: neg.map(x => row(x, ud.dn)), markers: (c.markers || []).map(x => ({ term: x[0], val: s3(x[1]) })) }) };
+  }
+  vmA2(D, T, tgt) {
+    const out = {};
+    const fams = ((D.families || {})[tgt] || []).slice().sort((a, b) => b.importance - a.importance);
+    const fm = Math.max.apply(null, [1e-9].concat(fams.map(f => f.importance)));
+    out.famOk = fams.length > 0; out.famNa = !out.famOk;
+    out.fams = fams.map(f => ({ name: f.family, val: f3(f.importance), w: (f.importance / fm * 100).toFixed(1) + '%', c: this.famColor(D, T, f.family) }));
+    const bees = ((D.beeswarm || {})[tgt] || []).slice(0, 7);
+    out.beeOk = bees.length > 0; out.beeNa = !out.beeOk;
+    let M = 1e-9; bees.forEach(b => (b.points || []).forEach(p => { M = Math.max(M, Math.abs(p[0])); }));
+    out.bees = bees.map(b => ({ feature: b.feature, family: (b.family || '') + ' · importance ' + f3(b.importance), pts: (b.points || []).map((p, k) => ({ l: ((p[0] + M) / (2 * M) * 100).toFixed(2), t: (12 + ((k * 37) % 23) / 23 * 76).toFixed(1), c: this.fv(T, p[1]) })) }));
+    out.bMin = s3(-M); out.bMax = s3(M);
+    const deps = (D.dependence || {})[tgt] || [];
+    out.depOk = deps.length > 0; out.depNa = !out.depOk;
+    const fi = clamp(this.state.feat[tgt] || 0, 0, Math.max(0, deps.length - 1)); const dp = deps[fi];
+    out.depChips = deps.map((d, i) => ({ label: d.feature, on: i === fi, cls: 'chip' + (i === fi ? ' on' : ''), pick: () => this.setState(st => { const f = Object.assign({}, st.feat); f[tgt] = i; return { feat: f }; }) }));
+    out.depName = dp ? dp.feature : 'n/a';
+    if (dp && dp.x && dp.x.length) {
+      const xs = dp.x, lo = dp.lo || dp.y, hi = dp.hi || dp.y; const x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
+      let y0 = Math.min.apply(null, lo.concat(dp.y)), y1 = Math.max.apply(null, hi.concat(dp.y)); const pd = (y1 - y0) * 0.12 || 0.005; y0 -= pd; y1 += pd;
+      const X = x => (x - x0) / ((x1 - x0) || 1) * 1000, Y = y => 1000 - (y - y0) / ((y1 - y0) || 1) * 1000;
+      const nmax = Math.max.apply(null, [1].concat(dp.n || [])); const bw = 100 / xs.length;
+      const ty = ticks(y0, y1, 4), tx = ticks(x0, x1, 4);
+      out.dep = { c: this.upDown(T, tgt).up === T.pos ? T.ink : T.a2, line: P(xs.map((x, i) => [X(x), Y(dp.y[i])])), band: P(xs.map((x, i) => [X(x), Y(hi[i])]).concat(xs.map((x, i) => [X(x), Y(lo[i])]).reverse())) + ' Z', nb: (dp.n || []).map((n, i) => ({ l: (X(xs[i]) / 10 - bw * 0.35).toFixed(2), w: (bw * 0.7).toFixed(2), h: (n / nmax * 28).toFixed(1) })), yt: ty.list.map(v => ({ p: (Y(v) / 10).toFixed(2), label: s3(v) })), xt: tx.list.map(v => ({ p: (X(v) / 10).toFixed(2), label: v.toFixed(Math.max(1, dec(tx.step))) })) };
+    } else out.dep = { nb: [], yt: [], xt: [], line: '', band: '', c: T.ink };
+    return { a2: out };
+  }
+  vmWhy(D, T, tgt) {
+    const ev = (D.evolution || []).filter(r => r.target === tgt);
+    if (!ev.length) return { why: { ok: false, na: true } };
+    const srcs = this.sources(D).filter(s => ev.some(r => canon(r.source) === s));
+    const cur = srcs.indexOf(this.state.evSrc) >= 0 ? this.state.evSrc : srcs[0];
+    const rows = ev.filter(r => canon(r.source) === cur).sort((a, b) => parseInt(a.period, 10) - parseInt(b.period, 10));
+    const sel = rows.some(r => r.period === this.state.evPeriod) ? this.state.evPeriod : (rows.length ? rows[rows.length - 1].period : null);
+    let M = 1e-9; const famSet = [];
+    rows.forEach(r => { let sp = 0, sn = 0; Object.keys(r.contributions || {}).forEach(f => { const v = r.contributions[f]; if (v >= 0) sp += v; else sn += v; if (famSet.indexOf(f) < 0) famSet.push(f); }); M = Math.max(M, sp, -sn, Math.abs(r.total_change || 0), Math.abs(r.model_change || 0)); });
+    M *= 1.08;
+    const pos = v => 50 + v / M * 50;
+    const order = this.famList(D);
+    famSet.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    const vrows = rows.map(r => {
+      let cp = 0, cn = 0; const segs = [];
+      famSet.forEach(f => { const v = (r.contributions || {})[f]; if (v == null || v === 0) return; const c = this.famColor(D, T, f); if (v > 0) { segs.push({ l: pos(cp).toFixed(2), w: (v / M * 50).toFixed(2), c: c, title: f + ' ' + s4(v) }); cp += v; } else { cn += v; segs.push({ l: pos(cn).toFixed(2), w: (-v / M * 50).toFixed(2), c: c, title: f + ' ' + s4(v) }); } });
+      const on = r.period === sel;
+      return { period: r.period, segs: segs, tp: pos(r.total_change || 0).toFixed(2), mp: pos(r.model_change || 0).toFixed(2), total: s3(r.total_change), model: s3(r.model_change), on: on, cls: 'per' + (on ? ' on' : ''), pick: () => this.setState({ evPeriod: r.period }) };
+    });
+    const srcChips = srcs.map(s => ({ label: nm(s)[0], color: this.col(T, s), on: s === cur, cls: 'chip' + (s === cur ? ' on' : ''), pick: () => this.setState({ evSrc: s, evPeriod: null }) }));
+    const ud = this.upDown(T, tgt);
+    const wsAll = (D.word_shifts || []).filter(w => w.target === tgt && canon(w.source) === cur);
+    const ws = wsAll.find(w => w.period === sel) || null;
+    let up = [], down = [], wsOk = false;
+    if (ws) {
+      const U = (ws.up || []).slice().sort((a, b) => b.contribution - a.contribution).slice(0, 10), Dn = (ws.down || []).slice().sort((a, b) => a.contribution - b.contribution).slice(0, 10);
+      const MM = Math.max.apply(null, [1e-9].concat(U.map(x => Math.abs(x.contribution)), Dn.map(x => Math.abs(x.contribution))));
+      const rw = (x, c) => { const rise = (x.freq_b || 0) > (x.freq_a || 0); return { term: x.term, val: s4(x.contribution), w: (Math.abs(x.contribution) / MM * 100).toFixed(1) + '%', c: c, arrow: rise ? '↑' : '↓', aria: rise ? 'more frequent' : 'less frequent', freq: x.freq_a != null ? (x.freq_a * 1e4).toFixed(1) + '→' + (x.freq_b * 1e4).toFixed(1) : '' }; };
+      up = U.map(x => rw(x, ud.up)); down = Dn.map(x => rw(x, ud.dn)); wsOk = up.length + down.length > 0;
+    }
+    return { why: { ok: true, na: false, rows: vrows, srcChips: srcChips, legend: famSet.map(f => ({ label: f, c: this.famColor(D, T, f) })), up: up, down: down, wsOk: wsOk, wsNa: !wsOk, wsTitle: nm(cur)[0] + ', ' + (sel || ''), wsSub: ws ? 'Words that moved the score most between the two periods (' + fI(ws.n_a) + ' → ' + fI(ws.n_b) + ' speeches; total Δ ' + s3(ws.total_change) + ').' : '' } };
+  }
+  vmA4(D, T, tgt) {
+    const all = (D.themes || []).filter(r => r[tgt] != null);
+    if (!all.length) return { a4: { ok: false, na: true, sel: { show: false } } };
+    const srcs = this.sources(D).filter(s => all.some(r => canon(r.source) === s));
+    const cur = srcs.indexOf(this.state.hmSrc) >= 0 ? this.state.hmSrc : srcs[0];
+    const rows = all.filter(r => canon(r.source) === cur);
+    const years = Array.from(new Set(rows.map(r => r.year))).sort((a, b) => a - b);
+    const keys = Array.from(new Set(rows.map(r => r.theme))).sort((a, b) => (TOPIC[a] || a).localeCompare(TOPIC[b] || b));
+    let sw = 0, sm = 0; rows.forEach(r => { const w = r.n || 1; sw += w; sm += r[tgt] * w; }); const mid = sm / (sw || 1);
+    const devs = rows.map(r => Math.abs(r[tgt] - mid)).sort((a, b) => a - b); const spr = Math.max(0.005, devs[Math.floor(devs.length * 0.95)] || 0.02);
+    const idx = {}; rows.forEach(r => { idx[r.theme + '|' + r.year] = r; });
+    const hc = this.state.hmCell; const pc0 = this.col(T, cur);
+    const vrows = keys.map(k => ({ label: TOPIC[k] || k, cells: years.map(y => { const r = idx[k + '|' + y]; if (!r) return { cls: 'cell empty', bg: 'transparent', aria: (TOPIC[k] || k) + ' ' + y + ': no data', pick: null, enter: null }; const on = hc && hc.src === cur && hc.theme === k && hc.year === y; return { cls: 'cell' + (on ? ' on' : ''), bg: this.sc(T, tgt, r[tgt], mid, spr), aria: (TOPIC[k] || k) + ', ' + y + ': ' + tgt + ' ' + f3(r[tgt]) + ', share ' + pc(r.share), pick: () => this.setState({ hmCell: { src: cur, theme: k, year: y } }), enter: (e) => this.showTip(e, { title: (TOPIC[k] || k) + ' · ' + y, sub: nm(cur)[0], rows: [{ c: pc0, label: tgt === 'valence' ? 'Valence' : 'Arousal', value: f3(r[tgt]) }, { c: pc0, label: 'Share of speeches', value: pc(r.share) }, { c: pc0, label: 'Speeches', value: fI(r.n) }] }) }; }) }));
+    let sel = { show: false, ex: [], none: false };
+    if (hc && hc.src === cur) {
+      const r = idx[hc.theme + '|' + hc.year]; const exs = pick(D.theme_examples || {}, cur + '|' + hc.theme) || (D.theme_examples || {})[Object.keys(D.theme_examples || {}).find(k => { const p = k.split('|'); return canon(p[0]) === cur && p[1] === hc.theme; })] || [];
+      const vm = this.seats(D, T, 'valence'), am = this.seats(D, T, 'arousal');
+      sel = { show: true, head: (TOPIC[hc.theme] || hc.theme) + ' · ' + nm(cur)[0] + ' · ' + hc.year, stats: r ? 'Mean ' + tgt + ' ' + f3(r[tgt]) + ' · ' + pc(r.share) + ' of speeches · ' + fI(r.n) + ' speeches' : '', none: !exs.length, ex: exs.slice(0, 4).map(e => { const vb = this.sc(T, 'valence', e.valence, vm.mid, vm.spr), ab = this.sc(T, 'arousal', e.arousal, am.mid, am.spr); return { head: nm(cur)[0].toUpperCase() + ' · ' + (TOPIC[hc.theme] || hc.theme), text: e.text, v: f3(e.valence), a: f3(e.arousal), vb: vb, vt: onC(vb), ab: ab, at: onC(ab) }; }) };
+    }
+    return { a4: { ok: true, na: false, hint: !sel.show, srcChips: srcs.map(s => ({ label: nm(s)[0], color: this.col(T, s), on: s === cur, cls: 'chip' + (s === cur ? ' on' : ''), pick: () => this.setState({ hmSrc: s, hmCell: null }) })), cols: '180px repeat(' + years.length + ', minmax(22px, 1fr))', years: years.map((y, i) => ({ label: (i % 3 === 0 || i === years.length - 1) ? "'" + String(y).slice(2) : '' })), rows: vrows, lo: f3(mid - spr), hi: f3(mid + spr), grad: tgt === 'valence' ? 'linear-gradient(90deg,' + T.neg + ',' + T.neu + ',' + T.pos + ')' : 'linear-gradient(90deg,' + T.a0 + ',' + T.a1 + ',' + T.a2 + ')', sel: sel } };
+  }
+  vmA5(D, T, tgt) {
+    const out = {}; const srcs = this.sources(D);
+    const it = (D.interactions || []).find(x => x.target === tgt) || null;
+    if (it && it.by_source) {
+      const keys = Object.keys(it.by_source); let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      keys.forEach(k => { const c = it.by_source[k]; (c.x || []).forEach(v => { x0 = Math.min(x0, v); x1 = Math.max(x1, v); }); (c.lo || c.y || []).concat(c.hi || c.y || []).forEach(v => { y0 = Math.min(y0, v); y1 = Math.max(y1, v); }); });
+      const pd = (y1 - y0) * 0.1 || 0.005; y0 -= pd; y1 += pd;
+      const X = x => (x - x0) / ((x1 - x0) || 1) * 1000, Y = y => 1000 - (y - y0) / ((y1 - y0) || 1) * 1000;
+      out.series = keys.sort((a, b) => ORDER.indexOf(canon(a)) - ORDER.indexOf(canon(b))).map(k => { const c = it.by_source[k]; const lo = c.lo || c.y, hi = c.hi || c.y; return { label: nm(k)[0], color: this.col(T, canon(k)), line: P(c.x.map((x, i) => [X(x), Y(c.y[i])])), band: P(c.x.map((x, i) => [X(x), Y(hi[i])]).concat(c.x.map((x, i) => [X(x), Y(lo[i])]).reverse())) + ' Z' }; });
+      const ty = ticks(y0, y1, 4), tx = ticks(x0, x1, 4);
+      out.yt = ty.list.map(v => ({ p: (Y(v) / 10).toFixed(2), label: s3(v) })); out.xt = tx.list.map(v => ({ p: (X(v) / 10).toFixed(2), label: v.toFixed(Math.max(1, dec(tx.step))) }));
+      out.feature = it.feature; out.ok = true; out.na = false;
+    } else { out.ok = false; out.na = true; out.series = []; }
+    const fams = ((D.families || {})[tgt] || []).slice().sort((a, b) => b.importance - a.importance);
+    let M = 1e-9; fams.forEach(f => Object.keys(f.by_source || {}).forEach(k => { M = Math.max(M, f.by_source[k]); }));
+    out.famOk = fams.some(f => f.by_source); out.famNa = !out.famOk;
+    out.srcLegend = srcs.map(s => ({ label: nm(s)[1], c: this.col(T, s) }));
+    out.fams = fams.map(f => ({ name: f.family, bars: srcs.map(s => { const v = pick(f.by_source || {}, s); return { w: v == null ? '0%' : (v / M * 100).toFixed(1) + '%', c: this.col(T, s), val: v == null ? 'n/a' : f3(v), title: nm(s)[0] + ': ' + f3(v) }; }) }));
+    return { a5: out };
+  }
+  vmB(D, T, tgt) {
+    const exs = D.examples || [];
+    if (!exs.length) return { b: { ok: false, na: true, led: {}, wf: {}, sel: {} } };
+    const i0 = clamp(this.state.ex, 0, exs.length - 1); const ex = exs[i0];
+    const vm = this.seats(D, T, 'valence'), am = this.seats(D, T, 'arousal');
+    const head = e => (nm(e.source)[0] + ' · ' + (e.year || '')).toUpperCase();
+    const cards = exs.map((e, i) => { const vb = this.sc(T, 'valence', e.valence, vm.mid, vm.spr), ab = this.sc(T, 'arousal', e.arousal, am.mid, am.spr); return { head: head(e), text: e.text, v: f3(e.valence), a: f3(e.arousal), vb: vb, vt: onC(vb), ab: ab, at: onC(ab), on: i === i0, cls: 'card tc' + (i === i0 ? ' on' : ''), pick: () => this.setState({ ex: i }) }; });
+    const ud = this.upDown(T, tgt);
+    const tk = ((ex.tokens || {})[tgt]) || [];
+    const tm = Math.max.apply(null, [1e-9].concat(tk.map(t => Math.abs(t[1]))));
+    const noSp = /^[,.;:)\]»’']$/;
+    const toks = tk.map((t, i) => { const a = Math.abs(t[1]) / tm; const c = t[1] >= 0 ? ud.up : ud.dn; return { t: t[0], sp: i === 0 || noSp.test(t[0]) ? '' : ' ', bg: a < 0.04 ? 'transparent' : rgba(c, (0.1 + a * 0.45).toFixed(2)), ul: a < 0.04 ? 'transparent' : c, enter: (e) => this.showTip(e, { title: '“' + t[0] + '”', sub: 'exact contribution to ' + tgt, rows: [{ c: c, label: t[1] >= 0 ? (tgt === 'valence' ? 'more positive' : 'more intense') : (tgt === 'valence' ? 'more negative' : 'calmer'), value: s4(t[1]) }] }) }; });
+    const et = (ex.exact_terms || {})[tgt];
+    let led = { ok: false, na: true };
+    if (et) { const sum = (et.intercept || 0) + (et.terms || []).reduce((a, b) => a + b[1], 0) + (et.rest || 0); const ok = Math.abs(sum - et.score) < 5e-4; led = { ok: true, na: false, ic: f3(et.intercept), terms: (et.terms || []).map(t => ({ term: t[0], val: s3(t[1]), c: t[1] >= 0 ? 'var(--posT)' : 'var(--negT)' })), rest: s3(et.rest), restL: 'Other ' + Math.max(0, (et.n_terms || 0) - (et.terms || []).length) + ' tokens (each < 0.010)', score: f3(et.score), check: ok ? '✓ The ledger balances: intercept + terms = score (' + f3(sum) + ').' : 'Ledger sum ' + f3(sum) + ' vs score ' + f3(et.score) + ': difference from calibration.' }; }
+    const mt = (ex.methods || {})[tgt] || {};
+    const ex3 = (mt.exact || []).slice(0, 3).map(x => x[0]);
+    const mlist = [['Exact', 'exact'], ['Occlusion', 'occlusion'], ['LIME', 'lime']].map(p => { const items = (mt[p[1]] || []).slice(0, 5); return { name: p[0], empty: !items.length, items: items.map(x => ({ term: x[0], val: s3(x[1]), cls: 'mpill' + (p[1] !== 'exact' && ex3.indexOf(x[0]) >= 0 ? ' agr' : ''), bg: rgba(x[1] >= 0 ? ud.up : ud.dn, 0.12) })) }; });
+    const agr = ['occlusion', 'lime'].map(k => { const t3 = (mt[k] || []).slice(0, 3).map(x => x[0]); const n = t3.filter(w => ex3.indexOf(w) >= 0).length; return (k === 'lime' ? 'LIME' : 'Occlusion') + ' ' + n + '/' + Math.max(1, ex3.length); }).join(' · ');
+    const wf = (ex.waterfall || {})[tgt];
+    let wfv = { ok: false, na: true };
+    if (wf && wf.items) {
+      let cum = wf.base; const pts = [cum]; wf.items.forEach(it => { cum += it.shap; pts.push(cum); });
+      let lo = Math.min.apply(null, pts), hi = Math.max.apply(null, pts); const pd = (hi - lo) * 0.08 || 0.01; lo -= pd; hi += pd;
+      const X = v => (v - lo) / (hi - lo) * 100; let c0 = wf.base;
+      const rows = wf.items.map(it => { const a = c0, b = c0 + it.shap; c0 = b; const c = it.shap >= 0 ? ud.up : ud.dn; return { feature: it.feature, family: it.family || '', val: s3(it.shap), l: X(Math.min(a, b)).toFixed(2), w: Math.max(0.4, Math.abs(X(b) - X(a))).toFixed(2), c: c, tc: it.shap >= 0 ? 'var(--posT)' : 'var(--negT)' }; });
+      wfv = { ok: true, na: false, base: f3(wf.base), bp: X(wf.base).toFixed(2), rows: rows, final: f3(cum), fp: X(cum).toFixed(2) };
+    }
+    return { b: { ok: true, na: false, cards: cards, sel: { head: head(ex), score: f3(et ? et.score : ex[tgt]), text: ex.text || '' }, toks: toks, upC: ud.up, dnC: ud.dn, upL: tgt === 'valence' ? 'pushes positive' : 'raises intensity', dnL: tgt === 'valence' ? 'pushes negative' : 'calms', led: led, methods: mlist, agree: 'Top-3 overlap with Exact: ' + agr + '.', wf: wfv } };
+  }
+  vmC(D, T, tgt) {
+    const rb = D.robustness || [];
+    const vc = v => (v === 'high' ? T.pos : v === 'low' ? T.neg : (T.par.congress || '#C9A227'));
+    const gauges = rb.map(g => ({ name: g.name, score: f3(g.score), off: (100 - clamp(g.score || 0, 0, 1) * 100).toFixed(1), c: vc(g.level || g.verdict), verdict: g.verdict || 'n/a', vcls: 'verdict v-' + (g.level || (g.verdict === 'high' ? 'high' : g.verdict === 'low' ? 'low' : 'medium')), formula: g.formula || '', meaning: g.meaning || '', detail: g.detail || 'No detail provided.', aria: g.name + ': ' + f3(g.score) + ', ' + (g.verdict || '') }));
+    const eb = (D.explanation_benchmark || {})[tgt];
+    let bench = { ok: false, na: true, n: 'n/a' };
+    if (eb && eb.comprehensiveness) {
+      const cm = eb.comprehensiveness; const keys = ['exact', 'occlusion', 'lime', 'random'].filter(k => cm[k] != null); const M = Math.max.apply(null, [1e-9].concat(keys.map(k => cm[k])));
+      const lab = { exact: 'Exact', occlusion: 'Occlusion', lime: 'LIME', random: 'Random' }; const colr = { exact: T.ink, occlusion: T.par.assemblee, lime: T.par.commons, random: '#B9B2A3' };
+      const stats = []; Object.keys(eb.top3_agreement_with_exact || {}).forEach(k => stats.push({ label: (lab[k] || k) + ' top-3 agreement with Exact', val: pc(eb.top3_agreement_with_exact[k]) })); if (eb.lime_top3_stability_jaccard != null) stats.push({ label: 'LIME stability (Jaccard)', val: f3(eb.lime_top3_stability_jaccard) });
+      bench = { ok: true, na: false, n: fI(eb.n_texts), bars: keys.map(k => ({ label: lab[k] || k, val: f3(cm[k]), h: (cm[k] / M * 86).toFixed(1), c: colr[k] || T.ink })), stats: stats, aria: 'Comprehensiveness: ' + keys.map(k => (lab[k] || k) + ' ' + f3(cm[k])).join(', ') };
+    }
+    const ma = ((D.model_agreement || {})[tgt] || {}).current;
+    let ag = { ok: false, na: true };
+    if (ma) { const ks = Object.keys(ma).filter(k => k !== 'current'); ag = { ok: ks.length > 0, na: !ks.length, rows: ks.map(k => ({ label: k.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()), val: f3(ma[k]), w: (clamp(ma[k], 0, 1) * 100).toFixed(1) + '%' })) }; }
+    const ck = (D.checklist || []).map(r => { const pr = r.pass_rate; const cls = 'rate ' + (pr >= 0.8 ? 'ok' : pr >= 0.6 ? 'mid' : 'bad'); return { test: r.test, lang: (r.lang || '').toUpperCase(), target: r.target, exp: r.expectation, n: fI(r.n), rate: pc(pr), cls: cls, delta: s3((r.mean_delta || {})[r.target]), ex: (r.examples || []).map(e => ({ before: e.before, after: e.after, d: s3((e.delta || {})[r.target]), mark: e.pass ? '✓' : '✗', c: e.pass ? 'var(--posT)' : 'var(--negT)', aria: e.pass ? 'pass' : 'fail' })) }; });
+    return { c: { gOk: gauges.length > 0, gNa: !gauges.length, gauges: gauges, bench: bench, ag: ag, ck: { ok: ck.length > 0, na: !ck.length, rows: ck } } };
+  }
+  vmD(D) {
+    const F = D.fairness;
+    if (!F || !(F.comparisons || []).length) return { d: { ok: false, na: true } };
+    const th = F.thresholds || {};
+    const comps = F.comparisons.map(c => {
+      const mk = Object.keys(c.metrics || {});
+      const head = [{ t: 'Group', cls: 'th' }, { t: 'n', cls: 'th r' }, { t: 'Mean valence', cls: 'th r' }, { t: 'Mean arousal', cls: 'th r' }].concat(mk.map(m => ({ t: m.replace(/\s*\(.*\)/, '') + ' rate', cls: 'th r' })));
+      const cells = []; (c.groups || []).forEach(g => { cells.push({ t: g.group, cls: '' }, { t: fI(g.n), cls: 'r' }, { t: f3(g.mean_valence), cls: 'r' }, { t: f3(g.mean_arousal), cls: 'r' }); mk.forEach(m => { const v = pick((c.metrics[m] || {}).by_group || {}, g.group); cells.push({ t: pc(v), cls: 'r' }); }); });
+      const mets = mk.map(m => { const x = c.metrics[m] || {}; const ci = x.ci_first_minus_second; const low = x.dp_ratio != null && x.dp_ratio < 0.8; const sig = ci && (ci[0] > 0 || ci[1] < 0); return { name: m, diff: s3(x.dp_difference), ratio: f3(x.dp_ratio), ci: ci ? '[' + s3(ci[0]) + ', ' + s3(ci[1]) + ']' : 'n/a', fcls: 'flag ' + (low ? 'bad' : 'ok'), flag: low ? 'Ratio below 0.800: investigate' : (sig ? 'Within four-fifths · gap detectable' : 'Within four-fifths rule') }; });
+      return { title: c.comparison, cols: 'minmax(180px,1.6fr) repeat(' + (head.length - 1) + ', minmax(96px,1fr))', head: head, cells: cells, mets: mets };
+    });
+    const swaps = (F.gender_swap || []).map(s => { const le = s.largest_example || {}; return { lang: (s.lang || '').toUpperCase(), n: fI(s.n), dv: s4((s.valence || {}).mean_delta_masc_minus_fem), sv: pc((s.valence || {})['share_abs_delta_gt_0.01']), da: s4((s.arousal || {}).mean_delta_masc_minus_fem), ld: s3(le.delta_valence), lb: le.before || 'n/a', la: le.after || 'n/a' }; });
+    return { d: { ok: true, na: false, tv: f3(th.strongly_negative_valence_below), ta: f3(th.highly_aroused_arousal_above), comps: comps, swaps: swaps, swapNa: !swaps.length, np: F.not_portable || [], npNa: !(F.not_portable || []).length } };
+  }
+  mini(T) {
+    const key = 'mini|' + (this.props.palette || 'h'); if (this.cache[key]) return this.cache[key];
+    const out = []; const cols = ORDER.map(s => T.par[s]); const rows = [[0.5, 9], [0.75, 13], [1, 17]];
+    rows.forEach(rw => { for (let j = 0; j < rw[1]; j++) { const th = Math.PI * (j + 0.5) / rw[1]; const x = 50 - 46 * rw[0] * Math.cos(th), y = 94 - 86 * rw[0] * Math.sin(th); out.push({ x: x.toFixed(1), y: y.toFixed(1), c: cols[Math.min(3, Math.floor(th / Math.PI * 4))], d: (j * 0.13 % 3).toFixed(2) }); } });
+    this.cache[key] = out; return out;
+  }
+  renderVals() {
+    const th = THEMES[this.props.palette] ? this.props.palette : 'hemicycle'; const T = THEMES[th];
+    if (this._th !== th) { this.cache = {}; this._th = th; }
+    const D = this.data(); const tgt = this.state.tgt; const a = this.state.active;
+    const nav = { vCls: tgt === 'valence' ? 'on' : '', aCls: tgt === 'arousal' ? 'on' : '', vOn: tgt === 'valence', aOn: tgt === 'arousal' };
+    ['pulse', 'global', 'local', 'robustness', 'fairness', 'method'].forEach(k => { nav[k] = a === k ? 'on' : ''; });
+    let disc = (D.meta && D.meta.disclaimer) || 'Experimental results describing a model, not judgements of people.';
+    return Object.assign({
+      themeCls: 'pp th-' + th, nav: nav, tgtLabel: tgt, rv: this.state.rv || {}, tip: this.tipStyle(), mini: this.mini(T), disclaimer: disc,
+      setV: this.setV, setA: this.setA, setFr: this.setFr, setEn: this.setEn, togglePlay: this.togglePlay, setYear: this.setYear, hideTip: this.hideTip, hemiMove: this.hemiMove, spot: this.spot, progRef: this.progRef
+    }, this.vmScale(T, tgt), this.vmHero(D, T, tgt), this.vmPulse(D, T, tgt), this.vmCirc(D, T), this.vmA1(D, T, tgt), this.vmA2(D, T, tgt), this.vmWhy(D, T, tgt), this.vmA4(D, T, tgt), this.vmA5(D, T, tgt), this.vmB(D, T, tgt), this.vmC(D, T, tgt), this.vmD(D));
+  }
+}
+
+window.DCMount(Component, "#app", "#dc-tpl");
+</script>
+</body>
+</html>
