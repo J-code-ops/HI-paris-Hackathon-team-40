@@ -15,8 +15,11 @@
 
 ## Objectif
 Prédire pour chaque discours du test deux notes dans [0,1] : `valence_chunks_weighted_mean` et
-`arousal_chunks_weighted_mean`. Deux leaderboards (un par cible), métrique R² (formule exacte inconnue :
-1−SSE/SST ou corrélation² ; sub01 et sub02 la donneront), **10 soumissions au total**, classement dimanche 29/11 16h.
+`arousal_chunks_weighted_mean`. Deux leaderboards (un par cible), **10 soumissions au total**, classement dimanche 29/11 16h.
+**Métrique : CCC de Lin** (confirmé le 28/11), par cible : CCC = 2Cov(y,p)/(Var y + Var p + (ȳ − p̄)²).
+Pour p = m + λu : optimum m = ȳ, λ = τ/√ν, CCC* = ρ = corr(y, u). → critère de choix = **corrélation** ; la
+prédiction finale doit avoir la moyenne et l'écart-type de la cible (pas de rétrécissement Ridge) ; erreur
+d'échelle c → facteur 2c/(1+c²). Autres équipes ≈ 0,27 (V) / 0,13 (A) (sans doute T0 brut).
 
 **IL N'Y A PAS DE y_train** : aucune vraie note.
 - `y_test_zero.csv` est le **gabarit officiel de soumission** : ses zéros sont normaux (en-tête, id, ordre à reproduire).
@@ -75,21 +78,28 @@ La cible est probablement une moyenne pondérée par taille de notes données à
    si le temps le permet, petit réseau de zéro (CNN de caractères ou mini-Transformer 2-4 couches).
    Tête tabulaire : 14 variables A, F, G (ni nrc_* ni ctx_*), masquées sur 20 % des exemples + indicateur.
    Benchmark sur le même holdout : R² contre la pseudo-note, temps sur 10 000 lignes CPU et GPU.
-4. **Calage avec le leaderboard** : p = m + λ·u ; puis chaque nouveau candidat soumis avec m = ȳ, λ = 1 pour
-   obtenir son κ, mélange final w* = Σ⁻¹κ par cible.
+4. **Calage CCC avec le leaderboard** : (ȳ, τ, κ) par sub01-03 ; chaque candidat soumis calé (ȳ, τ) → κ_j ;
+   mélange w* = Σ⁻¹κ ré-étiré à (ȳ, τ).
 
 Pour le score on **IMITE** la cible : on ne nettoie pas les textes ; chaque variante nettoyée/brute est un candidat.
 
-## Soumissions
-- sub01 (T0 brut) et sub02 (T0 ×2,5) : déposées par l'utilisateur.
-- Si sub01 et sub02 diffèrent de moins de 0,002 sur une cible → corrélation² : sub03 = C_clean.
-- Sinon → R² classique : sub03 = T0 + 0,05, puis `calibrate.py` (formule affinée, statistiques exactes des fichiers)
-  donne ȳ, τ², κ par cible et la commande de sub04.
+## Soumissions (plan CCC)
+- sub01 = T0 brut ; sub02 = T̄0 + 2,5·(T0 − T̄0) (vérifié, bornage 3 %) ; sub03 = T0 + 0,10 (469 valeurs V > 1, bornées).
+- `scripts/calibrate.py --score FICHIER C_V C_A …` → ȳ, τ, κ, ρ_T0 (+ IC Monte-Carlo, `--digits 2`) ;
+  sub04 = T0 calé (`make_submission.py --calibrated`), CCC prédit = ρ_T0 ; 4ᵉ équation pour le calage.
+- sub05-08 : candidats calés (1 candidat V + 1 candidat A par soumission) → `measure_candidates.py` (κ_j) ;
+  proposition V = tfidf_Cclean, S_fr, S_proc, T56 ; A = tfidf_Cclean, S_fr, T56, S_proc.
+- sub09 : `blend.py` (w* = Σ⁻¹κ ré-étiré à ȳ, τ ; `--save-final` pour predict.py) ; sub10 réserve.
+- Les anciennes sub03a/b et C1 sont dans `work/submissions/EXCLU_NE_PAS_DEPOSER/`.
+- Test du calage (cibles synthétiques, 2 décimales) : ± 0,005 sur ȳ, τ NON garanti (jusqu'à 0,015) ; le CCC de
+  T0 calé reste à ≤ 0,014 de ρ_T0.
 
 ## Décisions prises (28/11)
 - Morceaux : la note d'un texte = moyenne des notes des morceaux pondérée par leur taille. Pas de troncature.
 - Tête de l'élève : familles A, F, G seulement ; **exclure nrc_* et ctx_*** ; `ctx_high_arousal_fraction` est un
   doublon exact de `nrc_A_fraction_above_060` : à retirer partout. Variante « avec nrc/ctx » = candidat éventuel.
+- `predict.py` applique le calage final s'il existe (`<élève>/final_calibration.json` : constantes du test, jamais
+  recalculées sur le fichier d'entrée ; repli sur l'élève seul calé si une composante manque).
 - `predict.py` vérifie le schéma : id créé s'il manque, source = "inconnue", mode texte seul si des variables
   manquent (ou pour les lignes avec NaN), chaque réparation signalée (jeu allemand possible).
 
@@ -115,6 +125,7 @@ Pour le score on **IMITE** la cible : on ne nettoie pas les textes ; chaque vari
 
 ## Références
 - Mohammad, S. M. (2018/2025). NRC VAD Lexicon. https://saifmohammad.com/WebPages/nrc-vad.html
+- Lin, L. I.-K. (1989). A concordance correlation coefficient to evaluate reproducibility. Biometrics 45, 255–268.
 - Warriner, A. B., Kuperman, V. & Brysbaert, M. (2013). Norms of valence, arousal, and dominance for 13,915
   English lemmas. Behavior Research Methods 45, 1191–1207.
 - Buechel, S. & Hahn, U. (2017). EmoBank. EACL.

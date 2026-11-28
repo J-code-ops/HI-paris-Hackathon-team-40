@@ -41,8 +41,10 @@ MODULES = [
     ("tabular", "Variables tabulaires de la tête (A, F, G) et vérification du schéma"),
     ("tfidf_student", "Élève PROPRE — classe TfidfStudent (TF-IDF + Ridge entraîné de zéro)"),
     ("char_cnn", "Petit réseau entraîné de zéro — classe CharCNNStudent (CNN de caractères ; torch importé à la demande)"),
-    ("calibration", "Calage sur le leaderboard — classe Calibrator, mélange w* = Σ⁻¹κ"),
+    ("structural", "Candidats structurels S_fr, S_proc (aucun apprentissage)"),
+    ("calibration", "Calage CCC sur le leaderboard (ȳ, τ, κ), mesure des candidats, mélange w* = Σ⁻¹κ ré-étiré"),
     ("submission", "Soumissions — classe SubmissionWriter"),
+    ("final_predictor", "Calage final appliqué au contrôle (constantes ȳ, τ, poids, centrages ; repli élève seul)"),
     ("student_pipeline", "Contrôle du code — predict_file"),
 ]
 
@@ -78,8 +80,8 @@ autorisées et citées ; tout ce qui s'apprend se règle sur le **train** ; le t
    professeurs absents gérés ligne à ligne → pseudo-note **C_clean** ; variante à poids égaux C_eq_clean.
 3. *Élève* : TF-IDF mots + caractères + 14 variables tabulaires (familles A, F, G ; jamais nrc_* ni ctx_*,
    masquées sur 20 % des exemples) → Ridge, entraîné de zéro sur le train ; seul modèle du contrôle du code.
-4. *Calage* sur le leaderboard : p = m + λ·u ; (ȳ, τ², κ) déduits des scores des soumissions de calage,
-   puis mélange final w* = Σ⁻¹κ.
+4. *Calage pour le CCC de Lin* (métrique officielle) : (ȳ, τ, κ) déduits des scores des soumissions de
+   calage ; chaque candidat est soumis calé (moyenne ȳ, écart-type τ) ; mélange final w* = Σ⁻¹κ ré-étiré à (ȳ, τ).
 
 **Ressources externes** (à citer ; non redistribuées, absentes du rendu) : NRC VAD Lexicon v2.1 et v1
 (Mohammad 2025, 2018 ; recherche non commerciale, redistribution interdite) ; Warriner, Kuperman & Brysbaert
@@ -272,44 +274,43 @@ if rep_path.exists():
         r = pd.DataFrame(rep[f"holdout_{regime}"])
         print(f"R² holdout ({regime}) :")
         print(r.pivot_table(index="source", columns=["base", "dim"], values="r2_sse").round(3))"""),
-    ("md", "## Section 7 — Calage et soumission\nSoumissions de calage (sub01 T0, sub02 T0 étiré ×2,5, sub03 "
-           "T0 + 0,05) → (ȳ, τ², κ) par cible (Calibrator : forme fermée puis raffinement avec les statistiques "
-           "exactes des fichiers). Démonstration sur une cible **synthétique** connue, mélange w* = Σ⁻¹κ, puis "
-           "vérification du format de toutes les soumissions préparées."),
-    ("code", """cal = Calibrator()
+    ("md", "## Section 7 — Calage CCC et soumission\nMétrique : CCC de Lin. Pour p = m + λ·u, CCC = 2λκ/(τ² + λ²ν "
+           "+ (ȳ − m)²), maximal en m = ȳ, λ = τ/√ν où il vaut ρ = corr(y, u). Les soumissions sub01 (T0), sub02 "
+           "(T̄0 + 2,5·(T0 − T̄0)) et sub03 (T0 + 0,10) donnent (ȳ, τ, κ) par un système linéaire (statistiques "
+           "exactes des fichiers, bornage compris) ; chaque candidat soumis calé donne son κ_j ; mélange w* = Σ⁻¹κ "
+           "ré-étiré à (ȳ, τ). Démonstration sur une cible **synthétique** (scores arrondis à 2 décimales), puis "
+           "vérification du format des soumissions préparées."),
+    ("code", """FILES = ["sub01_T0_raw", "sub02_T0_stretch2.5", "sub03_T0_plus0.10"]
+_mk = {"sub01_T0_raw": lambda x: x, "sub02_T0_stretch2.5": lambda x: x.mean() + 2.5 * (x - x.mean()),
+       "sub03_T0_plus0.10": lambda x: x + 0.10}
 ref = load_candidate("T0", "test")
-# soumissions de calage (recréées si absentes, p. ex. sur un Drive neuf) : T0 brut, T0 étiré ×2,5 autour de sa
-# moyenne du test, T0 + 0,05 ; et C_clean tel quel (cas corrélation²)
-cc = load_candidate("C_clean", "test")
-_mk = {"sub01_T0_raw": (ref["V"], ref["A"]),
-       "sub02_T0_stretch2.5": (ref["V"].mean() + 2.5 * (ref["V"] - ref["V"].mean()),
-                               ref["A"].mean() + 2.5 * (ref["A"] - ref["A"].mean())),
-       "sub03b_R2__T0_plus0.05": (ref["V"] + 0.05, ref["A"] + 0.05),
-       "sub03a_corr2__C_clean": (cc["V"], cc["A"])}
-for n, (v, a) in _mk.items():
+for n, f in _mk.items():                      # recréées si absentes (Drive neuf)
     if not (SUBMISSIONS / f"{n}.csv").exists():
-        write_submission(ref["id"].to_numpy(), v.to_numpy(), a.to_numpy(), SUBMISSIONS / f"{n}.csv")
+        write_submission(ref["id"].to_numpy(), f(ref["V"].to_numpy()), f(ref["A"].to_numpy()), SUBMISSIONS / f"{n}.csv")
         print(f"soumission recréée : {n}")
-subs = {n: pd.read_csv(SUBMISSIONS / f"{n}.csv") for n in ("sub01_T0_raw", "sub02_T0_stretch2.5", "sub03b_R2__T0_plus0.05")}
+subs = [pd.read_csv(SUBMISSIONS / f"{n}.csv") for n in FILES]
 rng = np.random.default_rng(0)
-u = load_candidate("C_clean", "test")["V"].to_numpy(np.float64)
-y_demo = np.clip(0.52 + 0.8 * (u - u.mean()) + rng.normal(0, 0.06, len(u)), 0, 1)     # cible SYNTHÉTIQUE
-R = [round(1 - np.sum((y_demo - s[TARGETS[0]]) ** 2) / np.sum((y_demo - y_demo.mean()) ** 2), 4) for s in subs.values()]
-st_ = [SubStats.of(s[TARGETS[0]].to_numpy(), ref["V"].to_numpy()) for s in subs.values()]
-T0v = ref["V"].to_numpy(np.float64)
-nm = cal.refine(R, st_, cal.closed_form(*R, m0=T0v.mean(), v1=T0v.var()))
-print(f"démo : scores {R} → ȳ estimé {nm.ybar:.4f} (vrai {y_demo.mean():.4f}), τ estimé {np.sqrt(nm.tau2):.4f} "
-      f"(vrai {y_demo.std():.4f})")
-# mélange : chaque candidat « soumis » avec m = ȳ, λ = 1 donne son score → κ → w* = Σ⁻¹κ
-names = ["C_clean", "tfidf_Cclean", "T1best"]
-U = np.column_stack([load_candidate(n, "test")["V"].to_numpy(np.float64) for n in names])
-Rk = [1 - np.sum((y_demo - (nm.ybar + U[:, j] - U[:, j].mean())) ** 2) / np.sum((y_demo - y_demo.mean()) ** 2) for j in range(len(names))]
-kap = [Calibrator.candidate_cov(r, U[:, j].var(), nm.ybar, nm)["cov_y_u"] for j, r in enumerate(Rk)]
-bl = blend_weights(U, kap, nm.tau2)
-print("démo mélange :", dict(zip(names, np.round(bl["weights"], 3))), f"R² attendu {bl['r2_expected']:.4f}",
-      "(meilleur seul", f"{max(Rk):.4f})")
+cen = lambda x: x - x.mean()                  # noqa: E731
+U = {n: cen(load_candidate(n, "test")["V"].to_numpy(np.float64)) for n in ["T0", "tfidf_Cclean", "T56", "S_proc"]}
+y_demo = np.clip(0.55 + 0.9 * U["tfidf_Cclean"] + 0.4 * U["T56"] + rng.normal(0, 0.07, len(U["T0"])), 0, 1)  # SYNTHÉTIQUE
+C = [round(ccc(y_demo, s[TARGETS[0]].to_numpy()), 2) for s in subs]
+stats = [SubStats.of(s[TARGETS[0]].to_numpy(), U["T0"]) for s in subs]
+mo = solve_exact(C, stats, float(U["T0"].var()))
+mc = monte_carlo(C, stats, float(U["T0"].var()), 2, n=2000)
+print(f"démo : CCC {C} → ȳ {mo.ybar:.4f} (vrai {y_demo.mean():.4f}), τ {mo.tau:.4f} (vrai {y_demo.std():.4f}), "
+      f"ρ_T0 {mo.rho:.3f} (vrai {np.corrcoef(y_demo, U['T0'])[0, 1]:.3f}) ; IC 95 % ȳ {np.round(mc['ybar'][::2], 4)}")
+names = list(U)
+kap = []
+for n in names:                                # chaque candidat « soumis calé » → son score → κ_j
+    p = np.clip(calibrated(U[n], mo.ybar, mo.tau), 0, 1)
+    kap.append(measure_candidate(round(ccc(y_demo, p), 2), SubStats.of(p, U[n]), mo)["kappa"])
+Um = np.column_stack([U[n] for n in names])
+bl = blend_weights(Um, kap, mo.tau)
+pb = np.clip(blend_predict(Um, bl["weights"], mo.ybar, mo.tau), 0, 1)
+print("démo mélange : poids", dict(zip(names, np.round(bl["weights"], 3))), f"; CCC attendu {bl['ccc_expected']:.3f}, "
+      f"réel {ccc(y_demo, pb):.3f} ; meilleur seul {max(np.corrcoef(y_demo, U[n])[0, 1] for n in names):.3f}")
 if (ARTIFACTS / "calibration.json").exists():
-    print("calage réel :", json.loads((ARTIFACTS / "calibration.json").read_text()))
+    print("calage réel :", {d: json.loads((ARTIFACTS / "calibration.json").read_text())[d]["exact"] for d in "VA"})
 writer = SubmissionWriter()
 for p in sorted(SUBMISSIONS.glob("*.csv")):
     problems = writer.check(p)

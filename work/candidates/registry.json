@@ -373,5 +373,160 @@
    }
   },
   "created": "2026-11-28 09:53"
+ },
+ "T56": {
+  "status": "PROPRE",
+  "family": 2,
+  "description": "Lexiques humains non NRC par phrases : Warriner (EN) / FAN + Bonin (FR), standardisés par langue (train), échelle de T0 ; sans mot reconnu → moyenne",
+  "resources": "Warriner 2013 ; FAN 2014 + Bonin 2018 (recherche, citation, non redistribués)",
+  "seconds": 45.7,
+  "notes": "",
+  "stats": {
+   "train": {
+    "V": {
+     "mean": 0.5599262118339539,
+     "std": 0.06297869980335236
+    },
+    "A": {
+     "mean": 0.4610081613063812,
+     "std": 0.05559303238987923
+    }
+   },
+   "test": {
+    "V": {
+     "mean": 0.5695361495018005,
+     "std": 0.07798155397176743
+    },
+    "A": {
+     "mean": 0.4632141888141632,
+     "std": 0.058198049664497375
+    }
+   }
+  },
+  "created": "2026-11-28 12:57"
+ },
+ "S_fr": {
+  "status": "PROPRE",
+  "family": 1,
+  "description": "Indicatrice texte français (assemblee, senat) — candidat structurel",
+  "resources": "aucune",
+  "seconds": 0.0,
+  "notes": "",
+  "stats": {
+   "train": {
+    "V": {
+     "mean": 0.5,
+     "std": 0.5000002980232239
+    },
+    "A": {
+     "mean": 0.5,
+     "std": 0.5000002980232239
+    }
+   },
+   "test": {
+    "V": {
+     "mean": 0.5,
+     "std": 0.5000006556510925
+    },
+    "A": {
+     "mean": 0.5,
+     "std": 0.5000006556510925
+    }
+   }
+  },
+  "created": "2026-11-28 12:57"
+ },
+ "S_proc": {
+  "status": "PROPRE",
+  "family": 1,
+  "description": "−1 si formule de procédure (motifs a priori, src/structural.py), 0 sinon",
+  "resources": "aucune",
+  "seconds": 0.0,
+  "notes": "",
+  "stats": {
+   "train": {
+    "V": {
+     "mean": -0.22663399577140808,
+     "std": 0.41865405440330505
+    },
+    "A": {
+     "mean": -0.22663399577140808,
+     "std": 0.41865405440330505
+    }
+   },
+   "test": {
+    "V": {
+     "mean": -0.18948960304260254,
+     "std": 0.3918975591659546
+    },
+    "A": {
+     "mean": -0.18948960304260254,
+     "std": 0.3918975591659546
+    }
+   }
+  },
+  "created": "2026-11-28 12:57"
+ },
+ "T7": {
+  "status": "PROPRE",
+  "family": 1,
+  "description": "Intensité sans lexique (texte brut) : ACP de 6 z-scores par chambre — « ! », « ? », majuscules, répétitions, intensificateurs (liste courte), interruptions ; orientée vers T0_A",
+  "resources": "aucune (liste courte de mots écrite par nous)",
+  "seconds": 30.5,
+  "notes": "",
+  "stats": {
+   "train": {
+    "V": {
+     "mean": -5.613098874590605e-10,
+     "std": 1.0000005960464478
+    },
+    "A": {
+     "mean": -5.613098874590605e-10,
+     "std": 1.0000005960464478
+    }
+   },
+   "test": {
+    "V": {
+     "mean": -0.17004550993442535,
+     "std": 1.1507377624511719
+    },
+    "A": {
+     "mean": -0.17004550993442535,
+     "std": 1.1507377624511719
+    }
+   }
+  },
+  "created": "2026-11-28 12:55"
+ },
+ "T7eq": {
+  "status": "PROPRE",
+  "family": 1,
+  "description": "Intensité sans lexique : somme des 6 z-scores par chambre (« ! », « ? », majuscules, répétitions, intensificateurs, interruptions)",
+  "resources": "aucune",
+  "seconds": 21.5,
+  "notes": "",
+  "stats": {
+   "train": {
+    "V": {
+     "mean": 6.595391344177415e-09,
+     "std": 1.0000005960464478
+    },
+    "A": {
+     "mean": 6.595391344177415e-09,
+     "std": 1.0000005960464478
+    }
+   },
+   "test": {
+    "V": {
+     "mean": 0.04492790997028351,
+     "std": 1.1000884771347046
+    },
+    "A": {
+     "mean": 0.04492790997028351,
+     "std": 1.1000884771347046
+    }
+   }
+  },
+  "created": "2026-11-28 12:55"
  }
 }

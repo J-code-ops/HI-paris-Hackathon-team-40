@@ -1030,3 +1030,99 @@ rendu n'est pas modifié (seule la copie exécutée change la cellule de configu
 - Ce qui n'est **pas** testé : le montage de Drive et la RAM d'une session Colab. À faire par l'utilisateur :
   `N_TRAIN_STUDENT = 50_000` d'abord (noter temps et RAM ici), puis 300 000 (Colab gratuit) ou 0.
 - Ensuite : notebook de rendu réexécuté (RETRAIN = False, **22 s**, sans erreur) et `rendu/` reconstruit (19,6 Mo).
+
+---
+
+# PARTIE III — La métrique est le CCC de Lin (consigne du 28/11, après-midi)
+
+## Étape 14 — Passage au CCC (28/11)
+
+**Rappel.** CCC(y, p) = 2Cov(y, p)/(Var y + Var p + (ȳ − p̄)²), par cible. Pour p = m + λu :
+CCC = 2λκ/(τ² + λ²ν + (ȳ − m)²), maximal en m = ȳ, λ = τ/√ν où il vaut ρ = corr(y, u). La direction des
+étapes 7-10 (professeurs, facteur, élève) reste bonne ; seule l'échelle finale change (plus de rétrécissement :
+la prédiction finale doit avoir la moyenne ȳ et l'écart-type τ de la cible).
+
+### 14.1 A2 — sub02 vérifié : **OK à déposer**
+`sub02_T0_stretch2.5.csv` = T̄0 + 2,5·(T0 − T̄0) pour V et A (T̄0 = moyenne de T0 sur le test), écart max
+5·10⁻⁸ (arrondi) ; en-tête, id, ordre, 372 812 lignes conformes. Bornage [0,1] : 3,0 % des valeurs (V), 2,4 % (A)
+→ le calage utilise les statistiques exactes du fichier.
+
+### 14.2 A3 — nouveau sub03 = T0 + 0,10
+`scripts/make_submission.py --V T0 --A T0 --delta_V 0.10 --delta_A 0.10 --name sub03_T0_plus0.10`.
+Valeurs > 1 avant bornage : **469 en V (0,13 %)**, 25 en A (0,007 %) ; bornées (format obligatoire).
+sub03a (C_clean) et sub03b (T0 + 0,05) déplacés dans `work/submissions/EXCLU_NE_PAS_DEPOSER/`.
+
+### 14.3 A1 — `src/metrics.py` : `ccc()`, `pearson()` ; `report()` donne CCC, corrélation, R²
+Holdout (train groupé par texte) face à la pseudo-note C_clean (`scripts/13_candidate_analysis.py`) :
+
+| candidat | corr V | corr A | CCC V | CCC A | R² V | R² A |
+|---|---|---|---|---|---|---|
+| T0 | 0,951 | 0,912 | 0,950 | 0,909 | 0,893 | 0,799 |
+| T4 | 0,924 | 0,847 | 0,920 | 0,837 | 0,828 | 0,637 |
+| C_eq_clean | 0,894 | 0,750 | 0,888 | 0,742 | 0,763 | 0,453 |
+| tfidf_Cclean | 0,834 | 0,828 | 0,817 | 0,814 | 0,691 | 0,685 |
+| cnn_Cclean | 0,766 | 0,763 | 0,702 | 0,704 | 0,574 | 0,568 |
+| T56 | 0,537 | 0,230 | 0,526 | 0,221 | −0,09 | −0,80 |
+| T1best | 0,353 | 0,054 | 0,290 | 0,037 | −1,10 | −3,36 |
+| S_proc | 0,332 | 0,005 | 0,014 | 0,000 | — | — |
+| S_fr | −0,328 | −0,034 | −0,063 | −0,005 | — | — |
+(Fidélité à la pseudo-note, pas à la cible ; T0 est très corrélé à C_clean car C_clean-FR ≈ T0.)
+
+### 14.4 A4 — `src/calibration.py` et `scripts/calibrate.py` réécrits (CCC)
+- Système linéaire en (κ, S = τ² + ȳ², ȳ) : (2β_i/C_i)κ − S + 2p̄_iȳ = V_p,i + p̄_i², avec les **statistiques
+  exactes** de chaque fichier (p̄, V_p, β = Cov(p, u)/ν) ; égal aux formules fermées de la consigne sans bornage
+  (affichées aussi) ; moindres carrés si > 3 soumissions affines en T0. Contrôles τ² > 0, ȳ ∈ [0,1], |ρ_T0| ≤ 1.
+  Monte-Carlo sur l'arrondi (± 0,5·10^−digits, `--digits 2` par défaut) → IC 95 % de ȳ, τ, κ, ρ_T0.
+- **Test unitaire** (`scripts/test_calibrate.py` : 5 cibles synthétiques × 2 dimensions, CCC des vrais fichiers
+  arrondis à 2 décimales) — **exigence ± 0,005 NON tenue partout** :
+  - 3 soumissions : écart max ȳ 0,0145, τ 0,0140 ; 4 soumissions (sub04 = T0 calé ajouté, moindres carrés) :
+    ȳ 0,0046, τ 0,0131.
+  - Causes séparées : sans arrondi, l'écart est ≤ 0,0002 quand y est linéaire en T0 + bruit ; il monte à
+    0,004-0,0075 (ȳ) quand y dépend non linéairement d'autres variables (le bornage de sub02 n'est plus
+    « orthogonal ») et à 0,015 (τ) quand 3 % de la cible synthétique est tronquée à [0,1]. L'arrondi à
+    2 décimales ajoute une largeur d'IC jusqu'à 0,08 sur ȳ dans le scénario le plus faible (ρ_T0 ≈ 0,4).
+  - **Ce qui compte pour le score tient** : le CCC de T0 calé avec ces estimations reste à ≤ 0,014 de ρ_T0
+    (tolérance du CCC à une erreur d'échelle). Une 4ᵉ soumission (sub04) réduit nettement l'incertitude sur ȳ.
+
+### 14.5 A5 — `make_submission.py --calibrated`
+p = ȳ + sign(κ_j)·(τ/√ν_j)·u_j (ȳ, τ de calibration.json ; signe de kappas.json, + par défaut). sub04 = T0
+calé **ne peut être produit qu'après les scores de sub01-03** ; commande affichée par calibrate.py ; son CCC
+prédit = ρ_T0 (à noter ici au moment du dépôt).
+
+### 14.6 A6 — candidats à mesurer et complémentarité
+- Nouveaux candidats (`scripts/12_more_candidates.py`) : **T56** (Warriner en anglais, FAN + Bonin en français,
+  standardisés par langue sur le train, échelle de T0 ; défini partout) ; **S_fr** (indicatrice français) ;
+  **S_proc** (−1 si formule de procédure, `src/structural.py`, motifs a priori ; part détectée train / test :
+  Assemblée 26 % / 19 %, Sénat 34 % / 26 %, Communes 3,5 % / 5,2 %, Congrès 0 % — les textes du Congrès
+  commencent par le nom de l'orateur, motifs à compléter).
+- **T7 « intensité »** et la définition exacte du « candidat structurel » étaient dans la partie coupée de la
+  consigne : non faits / définition provisoire ci-dessus.
+- Corrélations sur le test (V) : r(tfidf, T0) 0,83 ; r(T56, T0) 0,46 ; r(S_proc, T0) 0,26 ; r(S_fr, T0) −0,12 ;
+  (A) : r(tfidf, T0) 0,75 ; r(T56, T0) 0,13 ; r(S_proc, T0) 0,30 ; r(S_fr, T0) −0,16. C_clean et T4 sont à
+  0,91-0,98 de T0 : redondants.
+- **Proposition** (glouton sur le test, à partir de T0 dont le κ est gratuit, puis de l'élève) :
+  V = tfidf_Cclean, S_fr, S_proc, T56 ; A = tfidf_Cclean, S_fr, T56, S_proc.
+  Plan de dépôt : sub05 (V tfidf / A tfidf), sub06 (S_fr / S_fr), sub07 (S_proc / T56), sub08 (T56 / S_proc),
+  sub09 mélange, sub10 réserve. `scripts/measure_candidates.py` calcule κ_j, ρ_j (statistiques exactes).
+
+### 14.7 A7 — `scripts/blend.py` réécrit
+w* = Σ⁻¹κ (Σ sur le test, Σ + εI si cond > 10⁶) ; p = ȳ + τ·(Σw_ju_j)/√(w*ᵀΣw*) ; CCC attendu √(κᵀΣ⁻¹κ)/τ ;
+IC Monte-Carlo sur l'arrondi de tous les scores ; effet du bornage simulé (cible gaussienne compatible).
+`--save-final DOSSIER` écrit les constantes pour predict.py.
+
+**Répétition complète sur cible synthétique** (dossier isolé, aucun artefact réel touché) : y = 0,55 +
+0,9·tfidf + 0,4·T56 + petits effets structurels + bruit, scores arrondis à 2 décimales. Calage : ȳ 0,5454 /
+0,5479 (vrai 0,5500 / 0,5499), τ 0,1107 / 0,0845 (vrai 0,1081 / 0,0869). ρ mesurés ≈ vrais (tfidf 0,722 /
+0,717 ; T56 0,614 / 0,613 ; A : tfidf 0,510 / 0,506). **Mélange : CCC réel V 0,761 / A 0,590** (meilleur seul
+0,722 / 0,510 ; T0 calé 0,579 / 0,361) ; CCC annoncé 0,767 / 0,603 : légèrement optimiste (l'IC ne couvre que
+l'arrondi). Bornage : < 0,1 % des valeurs, perte ≤ 0,003.
+
+### 14.8 A8 (début seulement reçu) — calage final dans predict.py et le notebook
+`src/final_predictor.py` : `<dossier élève>/final_calibration.json` (ȳ, τ, poids, moyennes ū_j **du test**,
+σ de la combinaison) appliqué par `predict_file` ; composantes calculables : élève, T0 (colonnes), T4, S_fr,
+S_proc, T56 (seulement si les lexiques sont présents : sur notre VM, jamais dans le rendu). Composante absente
+→ **repli sur l'élève seul calé**, signalé. Vérifié : le test complet passé par predict.py redonne sub09 à 1e-7 ;
+10 000 lignes en 10,1 s (CPU, dont T56) ; texte seul → repli signalé. Notebook : Section 7 remplacée par la
+démonstration CCC ; 52 cellules, « Restart & Run All » sans erreur (22 s) ; rendu 19,6 Mo.
+**Point ouvert** : si le contrôle du code tourne ailleurs que sur la VM, T56 n'est pas calculable (lexiques non
+livrés) → le mélange final devrait se limiter à {élève, T0, S_fr, S_proc}, ou T56 être distillé dans l'élève.

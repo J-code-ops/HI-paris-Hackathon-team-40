@@ -49,6 +49,10 @@ def predict_file(input_csv: Path, output_csv: Path, device: str = "auto", model_
     dev = str(getattr(student, "device", "cpu"))
     t_load = time.time() - t0 - t_read
     pred, info = student.predict_df(df, log=log)
+    from .final_predictor import apply_final
+
+    pred, fin = apply_final(df, pred, student.meta.get("kind"), Path(model_dir or STUDENT_DIR), log)
+    info.update(fin)
     out = pd.DataFrame({"id": pred["id"].values,
                         TARGETS[0]: np.clip(np.nan_to_num(pred["V"].to_numpy(np.float64), nan=0.5), 0, 1),
                         TARGETS[1]: np.clip(np.nan_to_num(pred["A"].to_numpy(np.float64), nan=0.5), 0, 1)})

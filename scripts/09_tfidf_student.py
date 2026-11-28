@@ -52,6 +52,10 @@ def main() -> None:
     ap.add_argument("--out", default=str(WORK / "models" / "student_tfidf"))
     ap.add_argument("--no-register", action="store_true")
     ap.add_argument("--workers", type=int, default=10)
+    ap.add_argument("--vectorizer", choices=["vocab", "hash"], default="vocab", help="hash = mode économe (C4)")
+    ap.add_argument("--min-df", type=int, default=5)
+    ap.add_argument("--ridge-tol", type=float, default=1e-4)
+    ap.add_argument("--cand-name", default=None, help="nom du candidat (défaut tfidf_<prof>)")
     args = ap.parse_args()
     log = lambda s: print(s, flush=True)  # noqa: E731
     t0 = time.time()
@@ -72,8 +76,9 @@ def main() -> None:
         sel = train[train["id"].isin(train_sample(reservoir, 100_000))]
         tab = TabularFeatures().select(sel, sel[["V", "A"]], allowed, k=args.k_tab).fit(tr)
         log(f"{len(allowed)} variables autorisées (A, F, G) → {len(tab.columns)} retenues : {tab.selection_scores}")
-    st = TfidfStudent()
-    info = st.fit(tr, tr[["V", "A"]], tab, mask_prob=0.2, teacher=args.teacher, log=log)
+    st = TfidfStudent(vectorizer=args.vectorizer, min_df=args.min_df)
+    st.ridge_tol = args.ridge_tol
+    info = st.fit(tr, tr[["V", "A"]], tab, mask_prob=0.2, teacher=args.teacher, workers=args.workers, log=log)
     res = {"args": vars(args), "train": info, "tab_columns": tab.columns if tab else []}
     for regime, df in (("avec_variables", hold), ("texte_seul", hold.drop(columns=tab.columns) if tab else None)):
         if df is None:
@@ -94,7 +99,7 @@ def main() -> None:
     res["timing_10k_cpu"] = r
 
     if not args.no_register:
-        name = f"tfidf_{args.teacher.replace('_', '')}"
+        name = args.cand_name or f"tfidf_{args.teacher.replace('_', '')}"
         t = time.time()
         p_tr, _ = st.predict_df(train, workers=args.workers, log=lambda s: None)
         test = load(PQ_TEST, ["id", "clean_text", "source"] + (tab.columns if tab else []))
