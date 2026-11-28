@@ -1,0 +1,145 @@
+{
+ "args": {
+  "n_train": 200000,
+  "max_len": 256,
+  "max_tokens": 12288,
+  "teacher": "T4",
+  "no_save": false
+ },
+ "device": "cuda",
+ "gpu": "NVIDIA GeForce RTX 5070",
+ "tokenize_all_seconds": 87.6,
+ "corpus_tokens": {
+  "train_texts": 869896,
+  "train_tokens_trunc": 77837745,
+  "all_texts": 1242708,
+  "all_tokens_trunc": 111873873,
+  "frac_truncated": 0.12633619482613775,
+  "len_quantiles_full": {
+   "0.5": 53.0,
+   "0.9": 292.0,
+   "0.99": 484.0,
+   "0.999": 510.0,
+   "1.0": 629.0
+  },
+  "frac_truncated_by_source": {
+   "assemblee": 0.08276763326541714,
+   "senat": 0.10971201601663463,
+   "uk_commons": 0.09184458456853903,
+   "us_congress": 0.22102054545396022
+  }
+ },
+ "train_config": {
+  "lr": 3e-05,
+  "head_lr": 0.001,
+  "weight_decay": 0.01,
+  "warmup_frac": 0.06,
+  "max_tokens": 12288,
+  "max_batch": 256,
+  "epochs": 1,
+  "log_every": 100,
+  "seed": 0
+ },
+ "train": {
+  "seconds": 281.0170147418976,
+  "steps": 1680,
+  "texts": 200000,
+  "texts_per_s": 711.7006782798959,
+  "real_tokens_per_s": 63772.37697318721,
+  "peak_gpu_mem_gb": 9.047351360321045
+ },
+ "inference_holdout": {
+  "seconds": 23.584823608398438,
+  "texts_per_s": 2634.533165551174,
+  "peak_gpu_mem_gb": 2.954080581665039
+ },
+ "holdout": [
+  {
+   "source": "TOUTES",
+   "dim": "V",
+   "n": 62135,
+   "r2_sse": 0.7824654425250593,
+   "corr2": 0.7881358423252144,
+   "std_ratio": 0.9625958967396677
+  },
+  {
+   "source": "TOUTES",
+   "dim": "A",
+   "n": 62135,
+   "r2_sse": 0.7453816101070088,
+   "corr2": 0.7464314086679386,
+   "std_ratio": 0.8885998958919206
+  },
+  {
+   "source": "assemblee",
+   "dim": "V",
+   "n": 15671,
+   "r2_sse": 0.7425654728134933,
+   "corr2": 0.7457315592812105,
+   "std_ratio": 0.9197160901620323
+  },
+  {
+   "source": "assemblee",
+   "dim": "A",
+   "n": 15671,
+   "r2_sse": 0.7354929368404935,
+   "corr2": 0.7358348624980038,
+   "std_ratio": 0.8673147792898737
+  },
+  {
+   "source": "senat",
+   "dim": "V",
+   "n": 15481,
+   "r2_sse": 0.7656794757369308,
+   "corr2": 0.7727711890168697,
+   "std_ratio": 0.9632740764747626
+  },
+  {
+   "source": "senat",
+   "dim": "A",
+   "n": 15481,
+   "r2_sse": 0.7098135948387301,
+   "corr2": 0.7107809338748267,
+   "std_ratio": 0.8682621612638574
+  },
+  {
+   "source": "uk_commons",
+   "dim": "V",
+   "n": 15442,
+   "r2_sse": 0.7837577321551401,
+   "corr2": 0.7872914472000205,
+   "std_ratio": 0.9457313125609363
+  },
+  {
+   "source": "uk_commons",
+   "dim": "A",
+   "n": 15442,
+   "r2_sse": 0.6951289336312563,
+   "corr2": 0.6960831702443855,
+   "std_ratio": 0.8365383668104494
+  },
+  {
+   "source": "us_congress",
+   "dim": "V",
+   "n": 15541,
+   "r2_sse": 0.8705722542215193,
+   "corr2": 0.8843685358613749,
+   "std_ratio": 1.0549630982740383
+  },
+  {
+   "source": "us_congress",
+   "dim": "A",
+   "n": 15541,
+   "r2_sse": 0.835986118706286,
+   "corr2": 0.8431150370036604,
+   "std_ratio": 0.9971785412846601
+  }
+ ],
+ "extrapolation": {
+  "epoch_train_870k_seconds": 1220.5558063599622,
+  "epoch_all_1243k_seconds": 1754.2685142038354,
+  "inference_test_373k_seconds": 141.50970079816912,
+  "inference_10k_seconds": 3.795738892475809
+ },
+ "saved_to": "/home/tuxae/alice/test/work/models/bench_xlmr_T4"
+}

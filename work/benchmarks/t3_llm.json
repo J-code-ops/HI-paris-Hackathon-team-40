@@ -1,0 +1,58 @@
+{
+ "args": {
+  "n_per_cell": 2500,
+  "limit": 0,
+  "max_tokens": 12288
+ },
+ "model": "Qwen/Qwen2.5-7B-Instruct",
+ "n_texts": 20000,
+ "n_windows": 22504,
+ "load_seconds": 7.5,
+ "gpu_mem_after_load_gb": 5.166335105895996,
+ "seconds_V": 941.3,
+ "seconds_A": 951.8,
+ "peak_gpu_mem_gb": 9.466691493988037,
+ "summary": {
+  "assemblee": {
+   "V_argmax_mean": 0.5073999762535095,
+   "V_argmax_std": 0.2134999930858612,
+   "V_expect_mean": 0.5116000175476074,
+   "V_expect_std": 0.1972000002861023,
+   "A_argmax_mean": 0.3594000041484833,
+   "A_argmax_std": 0.19249999523162842,
+   "A_expect_mean": 0.36480000615119934,
+   "A_expect_std": 0.16769999265670776
+  },
+  "senat": {
+   "V_argmax_mean": 0.5340999960899353,
+   "V_argmax_std": 0.19709999859333038,
+   "V_expect_mean": 0.535099983215332,
+   "V_expect_std": 0.18449999392032623,
+   "A_argmax_mean": 0.33239999413490295,
+   "A_argmax_std": 0.16910000145435333,
+   "A_expect_mean": 0.3391999900341034,
+   "A_expect_std": 0.1445000022649765
+  },
+  "uk_commons": {
+   "V_argmax_mean": 0.5544000267982483,
+   "V_argmax_std": 0.20810000598430634,
+   "V_expect_mean": 0.5579000115394592,
+   "V_expect_std": 0.18870000541210175,
+   "A_argmax_mean": 0.41449999809265137,
+   "A_argmax_std": 0.17080000042915344,
+   "A_expect_mean": 0.41519999504089355,
+   "A_expect_std": 0.14949999749660492
+  },
+  "us_congress": {
+   "V_argmax_mean": 0.5830000042915344,
+   "V_argmax_std": 0.19859999418258667,
+   "V_expect_mean": 0.583299994468689,
+   "V_expect_std": 0.1881999969482422,
+   "A_argmax_mean": 0.28949999809265137,
+   "A_argmax_std": 0.2003999948501587,
+   "A_expect_mean": 0.295199990272522,
+   "A_expect_std": 0.17880000174045563
+  }
+ },
+ "seconds_total": 1904.7
+}

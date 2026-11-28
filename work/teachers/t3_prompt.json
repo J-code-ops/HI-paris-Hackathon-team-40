@@ -1,0 +1,11 @@
+{
+ "model": "Qwen/Qwen2.5-7B-Instruct",
+ "system": "You are an expert annotator of emotions in political speech.",
+ "questions": {
+  "V": "Rate the VALENCE of the following parliamentary speech excerpt on a scale from 1 to 9, where 1 = very negative / unpleasant, 5 = neutral, 9 = very positive / pleasant.",
+  "A": "Rate the AROUSAL of the following parliamentary speech excerpt on a scale from 1 to 9, where 1 = very calm / passive, 5 = moderate, 9 = very excited / agitated."
+ },
+ "template": "{question}\nAnswer with a single digit only.\n\nExcerpt:\n\"\"\"\n{text}\n\"\"\"",
+ "decoding": "argmax/expectation over digit tokens 1-9",
+ "example": "<|im_start|>system\nYou are an expert annotator of emotions in political speech.<|im_end|>\n<|im_start|>user\nRate the VALENCE of the following parliamentary speech excerpt on a scale from 1 to 9, where 1 = very negative / unpleasant, 5 = neutral, 9 = very positive / pleasant.\nAnswer with a single digit only.\n\nExcerpt:\n\"\"\"\n<EXTRAIT>\n\"\"\"<|im_end|>\n<|im_start|>assistant\n"
+}

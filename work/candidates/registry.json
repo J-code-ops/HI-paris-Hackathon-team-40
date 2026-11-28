@@ -1,0 +1,377 @@
+{
+ "T0": {
+  "family": 1,
+  "description": "Moyenne NRC des organisateurs (nrc_V_mean, nrc_A_mean), sur la traduction anglaise",
+  "resources": "aucune (colonnes fournies)",
+  "seconds": 0.0,
+  "notes": "",
+  "stats": {
+   "train": {
+    "V": {
+     "mean": 0.5599262118339539,
+     "std": 0.0638948380947113
+    },
+    "A": {
+     "mean": 0.4610081613063812,
+     "std": 0.056501369923353195
+    }
+   },
+   "test": {
+    "V": {
+     "mean": 0.564030110836029,
+     "std": 0.07387299835681915
+    },
+    "A": {
+     "mean": 0.4592965841293335,
+     "std": 0.05650227889418602
+    }
+   }
+  },
+  "created": "2026-11-28 07:20"
+ },
+ "T4": {
+  "family": 1,
+  "description": "1re composante principale des variables B/H orientées, échelle de T0",
+  "resources": "aucune (colonnes fournies)",
+  "seconds": 2.5,
+  "notes": "",
+  "stats": {
+   "train": {
+    "V": {
+     "mean": 0.5599262118339539,
+     "std": 0.0638948380947113
+    },
+    "A": {
+     "mean": 0.4610081613063812,
+     "std": 0.056501369923353195
+    }
+   },
+   "test": {
+    "V": {
+     "mean": 0.563544750213623,
+     "std": 0.07341661304235458
+    },
+    "A": {
+     "mean": 0.4607084095478058,
+     "std": 0.05729057267308235
+    }
+   }
+  },
+  "created": "2026-11-28 07:20"
+ },
+ "T1best": {
+  "status": "PROPRE",
+  "family": 2,
+  "description": "NRC VAD v2.1 par phrases sur le texte original, négation, sans parenthèses (sent_neg1_par0, V et A)",
+  "resources": "NRC VAD v2.1 (+ traduction FR de la v1) — non commercial, non redistribuable",
+  "seconds": 33.0,
+  "notes": "",
+  "stats": {
+   "train": {
+    "V": {
+     "mean": 0.5698519945144653,
+     "std": 0.06775852292776108
+    },
+    "A": {
+     "mean": 0.4500519633293152,
+     "std": 0.05667321756482124
+    }
+   },
+   "test": {
+    "V": {
+     "mean": 0.5706997513771057,
+     "std": 0.07894542813301086
+    },
+    "A": {
+     "mean": 0.455349326133728,
+     "std": 0.05276469886302948
+    }
+   }
+  },
+  "created": "2026-11-28 09:13"
+ },
+ "T2": {
+  "family": 3,
+  "description": "XLM-R-base réglé sur EmoBank (V, A → (v−1)/4), fenêtres de 256 jetons pondérées",
+  "resources": "EmoBank (CC-BY-SA 4.0), XLM-R-base (MIT)",
+  "seconds": 685.0,
+  "notes": "",
+  "stats": {
+   "train": {
+    "V": {
+     "mean": 0.4978622496128082,
+     "std": 0.05683523789048195
+    },
+    "A": {
+     "mean": 0.5178689360618591,
+     "std": 0.051701076328754425
+    }
+   },
+   "test": {
+    "V": {
+     "mean": 0.5039807558059692,
+     "std": 0.06751696020364761
+    },
+    "A": {
+     "mean": 0.5218474268913269,
+     "std": 0.055919695645570755
+    }
+   }
+  },
+  "created": "2026-11-28 07:20",
+  "status": "EXCLU",
+  "status_reason": "dépend de XLM-R et/ou de Qwen (modèles pré-entraînés interdits, règle du 28/11)"
+ },
+ "T3d": {
+  "family": 3,
+  "description": "Qwen2.5-7B-Instruct 4 bits (20 000 textes, espérance des chiffres 1-9) distillé dans XLM-R-base, fenêtres de 256 jetons",
+  "resources": "Qwen2.5-7B-Instruct (Apache-2.0), XLM-R-base",
+  "seconds": 3241.0,
+  "notes": "",
+  "stats": {
+   "train": {
+    "V": {
+     "mean": 0.5540239214897156,
+     "std": 0.16049234569072723
+    },
+    "A": {
+     "mean": 0.340404212474823,
+     "std": 0.1529213935136795
+    }
+   },
+   "test": {
+    "V": {
+     "mean": 0.5589133501052856,
+     "std": 0.17247211933135986
+    },
+    "A": {
+     "mean": 0.343406081199646,
+     "std": 0.1523500382900238
+    }
+   }
+  },
+  "created": "2026-11-28 07:20",
+  "status": "EXCLU",
+  "status_reason": "dépend de XLM-R et/ou de Qwen (modèles pré-entraînés interdits, règle du 28/11)"
+ },
+ "C1": {
+  "family": 3,
+  "description": "Analyse factorielle {NRC*, T2, T3d} : poids de Bartlett (V 0,20/0,46/0,33 ; A 0,05/0,22/0,73), échelle du signal LLM",
+  "resources": "NRC VAD v2.1 (+ traduction FR de la v1) — non commercial, non redistribuable ; EmoBank ; Qwen2.5 ; XLM-R",
+  "seconds": 60.0,
+  "notes": "poids probablement biaisés vers T2/T3d (erreurs corrélées entre deux XLM-R)",
+  "stats": {
+   "train": {
+    "V": {
+     "mean": 0.542000412940979,
+     "std": 0.12519900500774384
+    },
+    "A": {
+     "mean": 0.34667596220970154,
+     "std": 0.14633898437023163
+    }
+   },
+   "test": {
+    "V": {
+     "mean": 0.5513448119163513,
+     "std": 0.14748457074165344
+    },
+    "A": {
+     "mean": 0.35142457485198975,
+     "std": 0.14733430743217468
+    }
+   }
+  },
+  "created": "2026-11-28 07:20",
+  "status": "EXCLU",
+  "status_reason": "dépend de XLM-R et/ou de Qwen (modèles pré-entraînés interdits, règle du 28/11)"
+ },
+ "C_eq": {
+  "family": 3,
+  "description": "Moyenne simple des 3 professeurs standardisés {NRC*, T2, T3d} (NRC* = T1best en V, T0 en A), échelle de C1",
+  "resources": "NRC VAD v2.1 (+ traduction FR de la v1) — non commercial, non redistribuable ; EmoBank ; Qwen2.5 ; XLM-R",
+  "seconds": 0.3,
+  "notes": "poids égaux : robuste au biais des poids de C1",
+  "stats": {
+   "train": {
+    "V": {
+     "mean": 0.542000412940979,
+     "std": 0.12519900500774384
+    },
+    "A": {
+     "mean": 0.3466759920120239,
+     "std": 0.14633898437023163
+    }
+   },
+   "test": {
+    "V": {
+     "mean": 0.5497684478759766,
+     "std": 0.14857234060764313
+    },
+    "A": {
+     "mean": 0.35093358159065247,
+     "std": 0.1497628539800644
+    }
+   }
+  },
+  "created": "2026-11-28 07:20",
+  "status": "EXCLU",
+  "status_reason": "dépend de XLM-R et/ou de Qwen (modèles pré-entraînés interdits, règle du 28/11)"
+ },
+ "tfidf_C1": {
+  "family": 4,
+  "description": "TF-IDF mots 1-2 + caractères 2-5 + Ridge (alpha 1) entraîné sur C1 (400,000 textes), texte seul ; R² holdout contre C1 : V 0.804, A 0.917",
+  "resources": "aucune (apprend une pseudo-note qui, elle, en utilise)",
+  "seconds": 739.1,
+  "notes": "",
+  "stats": {
+   "train": {
+    "V": {
+     "mean": 0.5421809554100037,
+     "std": 0.11099530011415482
+    },
+    "A": {
+     "mean": 0.3471139371395111,
+     "std": 0.14015811681747437
+    }
+   },
+   "test": {
+    "V": {
+     "mean": 0.5513912439346313,
+     "std": 0.1362094134092331
+    },
+    "A": {
+     "mean": 0.3519846796989441,
+     "std": 0.14131757616996765
+    }
+   }
+  },
+  "created": "2026-11-28 07:35",
+  "status": "EXCLU",
+  "status_reason": "dépend de XLM-R et/ou de Qwen (modèles pré-entraînés interdits, règle du 28/11)"
+ },
+ "C_clean": {
+  "status": "PROPRE",
+  "family": 3,
+  "description": "Modèle à un facteur ancré sur T0, par langue : EN {T0, T5, T2_clean}, FR {T0, T6} (ψ_T0 commun), poids de Bartlett recalculés selon les professeurs présents",
+  "resources": "NRC VAD v2.1 (+ traduction FR de la v1) — non commercial, non redistribuable ; Warriner 2013 (recherche, citation) ; FAN 2014 + Bonin 2018 (recherche, citation) ; EmoBank (CC-BY-SA 4.0)",
+  "seconds": 656.5,
+  "notes": "",
+  "stats": {
+   "train": {
+    "V": {
+     "mean": 0.5598824620246887,
+     "std": 0.06111714988946915
+    },
+    "A": {
+     "mean": 0.4610060453414917,
+     "std": 0.05223246291279793
+    }
+   },
+   "test": {
+    "V": {
+     "mean": 0.5644999146461487,
+     "std": 0.07196896523237228
+    },
+    "A": {
+     "mean": 0.4592267572879791,
+     "std": 0.05130453780293465
+    }
+   }
+  },
+  "created": "2026-11-28 09:13"
+ },
+ "C_eq_clean": {
+  "status": "PROPRE",
+  "family": 3,
+  "description": "Moyenne simple des professeurs standardisés disponibles, par langue (EN {T0, T5, T2_clean}, FR {T0, T6}), échelle de T0",
+  "resources": "NRC VAD v2.1 (+ traduction FR de la v1) — non commercial, non redistribuable ; Warriner 2013 (recherche, citation) ; FAN 2014 + Bonin 2018 (recherche, citation) ; EmoBank (CC-BY-SA 4.0)",
+  "seconds": 656.6,
+  "notes": "",
+  "stats": {
+   "train": {
+    "V": {
+     "mean": 0.560004472732544,
+     "std": 0.06388120353221893
+    },
+    "A": {
+     "mean": 0.4614987075328827,
+     "std": 0.05644823610782623
+    }
+   },
+   "test": {
+    "V": {
+     "mean": 0.566570520401001,
+     "std": 0.0804993137717247
+    },
+    "A": {
+     "mean": 0.461665540933609,
+     "std": 0.05435395613312721
+    }
+   }
+  },
+  "created": "2026-11-28 09:13"
+ },
+ "cnn_Cclean": {
+  "status": "PROPRE",
+  "family": 5,
+  "description": "CNN de caractères (4 blocs dilatés, 256 canaux, 1,491,842 paramètres, 2 époques ; + 14 variables A/F/G), entraîné de zéro sur C_clean (814,163 textes du train) ; R² holdout contre C_clean : V 0.574, A 0.568",
+  "resources": "aucune à l'inférence (apprend une pseudo-note construite avec NRC, Warriner, FAN/Bonin, EmoBank)",
+  "seconds": 636.9,
+  "notes": "",
+  "stats": {
+   "train": {
+    "V": {
+     "mean": 0.5613898634910583,
+     "std": 0.04401201382279396
+    },
+    "A": {
+     "mean": 0.45787644386291504,
+     "std": 0.03747331351041794
+    }
+   },
+   "test": {
+    "V": {
+     "mean": 0.5671175122261047,
+     "std": 0.05223233997821808
+    },
+    "A": {
+     "mean": 0.4561912715435028,
+     "std": 0.03738110885024071
+    }
+   }
+  },
+  "created": "2026-11-28 09:49"
+ },
+ "tfidf_Cclean": {
+  "status": "PROPRE",
+  "family": 4,
+  "description": "TF-IDF mots 1-2 + caractères 2-5 (+ 14 variables A/F/G) + Ridge, entraîné de zéro sur C_clean (814,163 textes du train) ; R² holdout contre C_clean : V 0.691, A 0.685",
+  "resources": "aucune à l'inférence (apprend une pseudo-note construite avec NRC, Warriner, FAN/Bonin, EmoBank)",
+  "seconds": 2188.8,
+  "notes": "",
+  "stats": {
+   "train": {
+    "V": {
+     "mean": 0.560073733329773,
+     "std": 0.05547843500971794
+    },
+    "A": {
+     "mean": 0.46091070771217346,
+     "std": 0.047324344515800476
+    }
+   },
+   "test": {
+    "V": {
+     "mean": 0.5657031536102295,
+     "std": 0.06476515531539917
+    },
+    "A": {
+     "mean": 0.4594590365886688,
+     "std": 0.04246542230248451
+    }
+   }
+  },
+  "created": "2026-11-28 09:53"
+ }
+}

@@ -1,0 +1,15 @@
+# Hi!ckathon 7 — dépendances exactes (Python 3.11.2), relevées dans le venv hackathon-hi le 28/11/2026.
+# Aucun modèle pré-entraîné : ni torch ni transformers ne sont nécessaires pour le notebook ni pour predict.py.
+numpy==2.4.6
+pandas==3.1.1
+pyarrow==26.0.1
+scipy==1.17.1
+scikit-learn==1.9.1
+joblib==1.6.0
+threadpoolctl==3.8.0
+openpyxl==3.1.5
+matplotlib==3.11.2
+# exécution du notebook hors Jupyter (scripts/build_notebook.py --execute)
+nbformat==5.11.1
+nbclient==0.11.0
+ipykernel==7.4.0

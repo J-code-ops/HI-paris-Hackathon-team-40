@@ -1,0 +1,50 @@
+# --- Ressources externes : NE JAMAIS PUBLIER ---------------------------------------------------------
+# Le lexique NRC VAD est interdit de redistribution (licence, section IX du README NRC).
+work/external/
+
+# --- Données et artefacts volumineux ---------------------------------------------------------------------
+*.csv
+*.xlsx
+*.parquet
+work/hf_cache/
+work/models/
+work/logs/
+work/submissions/
+work/candidates/*.parquet
+predictions.csv
+
+# --- Environnement ---------------------------------------------------------------------------------------
+hackathon-hi/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+rendu/
+# environnement Python
+hackathon-hi/
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# lexiques sans licence de redistribution : JAMAIS sur GitHub
+work/external/
+
+# données du hackathon (lourdes et non redistribuables)
+data/
+*.csv
+*.parquet
+*.xlsx
+*.zip
+
+# modèles entraînés lourds et soumissions
+*.pkl
+*.joblib
+*.npy
+*.npz
+work/submissions/
+EXCLU_NE_PAS_DEPOSER/
+archive/
+
+# divers
+.env
+*.log

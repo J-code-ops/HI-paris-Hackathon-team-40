@@ -1,0 +1,13 @@
+{
+ "stretch": 2.5,
+ "center": {
+  "V": 0.5640300963918408,
+  "A": 0.45929662856354164
+ },
+ "clipped_fraction": {
+  "valence_chunks_weighted_mean": 0.030412111198137397,
+  "arousal_chunks_weighted_mean": 0.023743870905442957
+ },
+ "t4_A_corr_with_nodup_variant": 0.9856332795520971,
+ "seconds": 2.5
+}
